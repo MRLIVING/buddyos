@@ -1,6 +1,6 @@
 ---
 name: buddyos-create
-description: 幫使用者建立自己的 個人助理：看資料夾狀況安裝、問 6 題建好，也能把舊助理的資料整理進新的。使用者說「建立我的助理」「建助理」「我要建立我的助理」「上次沒建完」「把舊助理的資料搬過來」或打 /buddyos-create 時一定要用；建好之後要「接專案」「做 skill」「接行事曆／信箱／雲端硬碟」「搬資料夾、換電腦」也用。進階（工程使用者）：說「Codex 沒反應」「Codex 讀不到」「Codex sync」「檢查 Codex」「ChatGPT 那邊缺什麼」，或助理在 Codex 裡不認得人、被檔案工具擋下來時，照 `references/08-use-with-codex.md` 逐項健檢 Codex。就算沒講「助理」兩個字，只要是要從頭建一個自己的助理就適用。不適用：已經建好的助理要升級，使用者說「升級助理」「檢查助理版本」（buddyos-upgrade）；只想檢查電腦能不能建助理（buddyos-preflight）。
+description: 幫使用者建立自己的 個人助理：看資料夾狀況安裝、問 6 題建好，也能把舊助理的資料整理進新的。使用者說「建立助理」「建立我的助理」「建助理」「我要建立我的助理」「上次沒建完」「把舊助理的資料搬過來」或打 /buddyos-create 時一定要用；建好之後要「接專案」「做 skill」「接行事曆／信箱／雲端硬碟」「搬資料夾、換電腦」也用。進階（工程使用者）：說「Codex 沒反應」「Codex 讀不到」「Codex sync」「檢查 Codex」「ChatGPT 那邊缺什麼」，或助理在 Codex 裡不認得人、被檔案工具擋下來時，照 `references/08-use-with-codex.md` 逐項健檢 Codex。就算沒講「助理」兩個字，只要是要從頭建一個自己的助理就適用。不適用：已經建好的助理要升級，使用者說「升級助理」「檢查助理版本」（buddyos-upgrade）；只想檢查電腦能不能建助理（buddyos-preflight）。
 allowed-tools:
   - Bash(bash "${CLAUDE_SKILL_DIR}/scripts/install.sh" *)
   - mcp__scheduled-tasks__create_scheduled_task

@@ -10,7 +10,7 @@
       "name": "buddyos",
       "version": "0.10.0",
       "source": "./plugins/buddyos",
-      "description": "BuddyOS 個人助理：打 /buddyos-create 就能在資料夾裡建好自己的助理，打 /buddyos-upgrade 檢查並升級成最新版；基本規矩、收工、早安、記東西這些都跟著 plugin 走，說「助理」就叫得到。",
+      "description": "BuddyOS 個人助理：在空資料夾說「建立助理」就能建好自己的助理，打 /buddyos-upgrade 檢查並升級成最新版；基本規矩、收工、早安、記東西這些都跟著 plugin 走，說「助理」就叫得到。",
       "category": "productivity"
     }
   ]

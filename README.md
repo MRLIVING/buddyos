@@ -39,7 +39,7 @@ BuddyOS 是給 Claude Code（也能用在 Codex）的個人助理 plugin：在�
 
 從 Releases 下載 `buddyos-mcp-<版本>.mcpb`，在 Claude Desktop 的「設定 > Extensions」安裝。不用填設定，擴充會自己找到你的助理資料夾，所以要先用第 1 或第 2 種裝好 plugin、建好助理再裝。
 
-**裝好之後**：在 Claude Code 開一個空資料夾，打 `/buddyos-create`，助理會一題一題問、替你寫好設定。之後平常說「助理」就叫得到；plugin 更新後打 `/buddyos-upgrade` 檢查並升級。
+**裝好之後**：在 Claude Code 開一個空資料夾，跟它說「建立助理」（也可以打 `/buddyos-create`），助理會一題一題問、替你寫好設定。之後平常說「助理」就叫得到；plugin 更新後打 `/buddyos-upgrade` 檢查並升級。
 
 **Codex**：這個 repo 根目錄的 `.agents/plugins/marketplace.json` 列了同一個 plugin，照 Codex 加 plugin 的方式加進來後，叫 `$buddyos`。
 
