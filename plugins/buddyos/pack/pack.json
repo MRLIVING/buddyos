@@ -1,0 +1,19 @@
+{
+  "_說明": "這個版本的預設設定值：scripts/build-external.py 打這個版本時把它寫成輸出裡的 pack/pack.json。org_domains 是 any-domain-ask（明寫的「不限網域」：主人在看時每次寄出都跳確認框，排程照舊一律擋）。feedback_endpoint 空字串＝沒設定回報的地方：回報單存成本機檔、判錯摘要不自動送；timezone 空字串＝用電腦的時區。各欄誰讀見原始 repo 裡 pack/pack.json 的說明。",
+  "pack": "external",
+  "pack_version": 1,
+  "org_domains": "any-domain-ask",
+  "brand_name": "BuddyOS 個人助理",
+  "org_name": "",
+  "mcp_display_name": "BuddyOS 個人助理",
+  "mcp_tool_host": "host:BuddyOS_____",
+  "office_job_label": "local.buddyos.office",
+  "office_win_folder": "\\buddyos\\",
+  "timezone": "",
+  "work_hours": {"start": "10:00", "end": "19:00", "daily_log_cron": "30 10-19 * * *", "weekly_review_cron": "45 10 * * 1", "weekly_review": "週一 10:45"},
+  "people_directory": null,
+  "feedback_endpoint": "",
+  "misjudge_auto_report": false,
+  "support_contact": "維護者",
+  "distribution": "GitHub marketplace（MRLIVING/buddyos）安裝；擴充自己裝 .mcpb"
+}

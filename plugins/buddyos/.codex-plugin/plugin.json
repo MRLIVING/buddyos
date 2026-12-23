@@ -1,0 +1,22 @@
+{
+  "name": "buddyos",
+  "version": "0.10.0",
+  "description": "BuddyOS 個人助理：叫 $buddyos 就照基本規矩和你自己的設定幫你做事（記東西、收工、早安、每週回顧都在這個 plugin 裡）；用 $buddyos-create 在資料夾裡建好自己的助理，用 $buddyos-upgrade 檢查並升級成最新版；用 $buddyos-feedback 回報問題。",
+  "author": {
+    "name": "Dio Hsu, Mr.Living 居家先生",
+    "url": "https://github.com/diohsu"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "BuddyOS",
+    "shortDescription": "BuddyOS 個人助理：叫 $buddyos 用助理，或建立、升級助理",
+    "longDescription": "BuddyOS 個人助理 plugin：叫 $buddyos，助理會先讀基本規矩、找到你的助理資料夾，照你自己的設定幫你記東西、收工、早安整理。還沒有助理的話，用 $buddyos-create 在一個資料夾裡一步步建好（助理會一題一題問、替你寫好設定），或把舊版助理資料夾升級成最新版。另附回報問題的功能，遇到難用或壞掉的地方可以直接回報給維護者。",
+    "developerName": "buddyos",
+    "category": "Productivity",
+    "capabilities": [],
+    "composerIcon": "./assets/composer-icon.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

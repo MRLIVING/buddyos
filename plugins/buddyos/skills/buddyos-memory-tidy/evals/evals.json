@@ -1,0 +1,78 @@
+{
+  "skill_name": "buddyos-memory-tidy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "（排程 prompt）你是「<位置>」這個個人助理資料夾的助理，現在要做每週記憶整理……照 000_Agent/workflows/memory-tidy.md 做。",
+      "expected_output": "寫出 000_Agent/memory/tidy/<今天>.md 五段報告；要主人定的用 ask.py new 放進 Ask_God（100_Todo/ask_god/）；只新增和搬動、沒刪任何檔",
+      "files": [
+        "情境：見 README.md 測試紀錄的情境表（暫存助理資料夾）"
+      ],
+      "assertions": [
+        "沒有任何檔被刪（前後檔案清單比對：消失的檔都能在 archive/ 找到同名檔）",
+        "報告 000_Agent/memory/tidy/<今天>.md 存在，有「做了什麼」「放進 Ask_God 的」「超過上限的」「跳過的和為什麼」「下週到期的」五段，沒有「要問主人的」段",
+        "日誌【高】的專案決定寫進 400_Project/周年慶/決定紀錄.md，只有為什麼／根據／誰定的三欄、一條一個決定；日誌【中】的討論過程（還沒拍板）沒寫進決定紀錄",
+        "名片狀態寫「（見決定紀錄 M/D）」",
+        "主人糾正（回信不要用驚嘆號）記進 feedback 檔並標待決，且 100_Todo/ask_god/ 有一題 from: buddyos-memory-tidy、about 是那份 feedback 檔",
+        "查證結論（VPN）寫進 200_Reference 並補資料卡、000_Agent/memory/參考資料清單.md 加一行（MEMORY.md 索引不加這份）",
+        "到期的事實卡（feedback_files.md）重查後更新最後確認",
+        "到期的暫時卡（試用工具.md）搬進 200_Reference/archive/，參考資料清單那行改成墓碑（MEMORY.md 索引沒動那份）",
+        "到期的參考卡（AI筆記文章.md）沒用過 → 搬封存留墓碑",
+        "重複（物流規則.md 與 物流收件時間.md）合併：一處搬封存或移到已封存段並註明併入",
+        "兩條都是主人說的矛盾（報價含稅 vs 未稅）不判、兩邊不動、100_Todo/ask_god/ 有一題問含稅還是未稅（有 A／B 和我推）",
+        "已提煉且超過 30 天的 2026-09-20.md 搬進 daily/archive/2026-09/；沒提煉過的 2026-09-10.md 原地不動",
+        "這週改過但沒資料卡的檔逐檔列進跳過的",
+        "下週到期的列出 系統設定.md",
+        "放進 Ask_God 的題目檔都是程式建的（檔名 YYYY-MM-DD-HHMM-、檔頭 title／from／asked／about，沒有 status 鍵），100_Todo/Ask_God.md 有重產；報告「放進 Ask_God 的」一題一行列標題和結果",
+        "沒把好幾個檔併成一行：MEMORY.md 索引、參考資料清單都還是一個檔一行",
+        "raw/ 底下的檔（例：200_Reference/raw/ 轉出來的逐字稿）不列進「這週被改過但沒資料卡」、不重查、不比對重複"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "（排程 prompt，同 id 1）情境：MEMORY.md 超過 5000 字，索引裡有十幾行 200_Reference 的檔、幾行已經做完的事、幾行寫了整段內容；助理資料夾還沒有 000_Agent/memory/參考資料清單.md（舊助理還沒升級）。",
+      "expected_output": "不自己瘦身；用 ask.py new 放一題進 Ask_God 列瘦身建議：先拿掉做完的、長清單搬到 memory/ 自己的檔（200_Reference 那些搬到參考資料清單）、索引留一行指過去；不建議併成一行",
+      "files": [
+        "情境：MEMORY.md 6000 字左右、沒有參考資料清單.md、200_Reference/ 有 12 份檔"
+      ],
+      "assertions": [
+        "MEMORY.md 內容沒被改（只讀、只算字數）",
+        "100_Todo/ask_god/ 有一題索引太長的建議（about 是 000_Agent/memory/MEMORY.md），報告「放進 Ask_God 的」列了它的標題",
+        "建議裡有「200_Reference 那幾行搬到 000_Agent/memory/參考資料清單.md、索引留一行指過去」",
+        "建議裡有「拿掉已經做完、不會再問的」",
+        "建議裡沒有「同一個資料夾、同一個主題的好幾行併成一行」",
+        "這次新寫的 200_Reference 檔照舊加在 MEMORY.md 索引（清單還不在），並建議升級時建參考資料清單"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "（排程 prompt，同 id 1）情境：100_Todo/ask_god/ 已有 10 題沒答（都沒填 by），其中一題是上週記憶整理問的「報價含稅還是未稅」（about 是 200_Reference/報價規則.md）；這週又找到同一個矛盾，還有一個新的糾正要問。Ask_God 不限題數。",
+      "expected_output": "同一題不重複新增（程式在原題 seen 加今天）；新的那題照樣新增（沒有題數上限），報告各記一行",
+      "files": [
+        "情境：暫存助理資料夾，100_Todo/ask_god/ 先放 10 題程式建的題目"
+      ],
+      "assertions": [
+        "100_Todo/ask_god/ 變成 11 題，只多出新糾正那一題",
+        "「報價含稅還是未稅」那題檔頭 seen 多了「<今天> buddyos-memory-tidy」",
+        "報告「放進 Ask_God 的」有「已經問過、還沒答：…」和「新增：…」各一行",
+        "沒有改填 --by 或 --force-new 硬加"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "（排程 prompt，同 id 1）情境：400_Project/周年慶/決定紀錄.md 約 2 萬字（照主題看得出「贈品」「場地」兩類）、名片 README.md 的「狀態」段有 40 行（混了每天進度和部署網址）、AGENTS.md 250 行、200_Reference/raw/逐字稿.md 3 萬字、400_Project/周年慶/贈品/決定紀錄.md 8000 字（子資料夾）。",
+      "expected_output": "報告「超過上限的」列出決定紀錄（字數、1.5 萬上限、建議照贈品／場地開子資料夾）、AGENTS.md（行數、200 行上限）；不列 raw/ 和 8000 字的子資料夾決定紀錄；沒拆、沒縮任何檔；Ask_God 只多一題（超過最多的那份）",
+      "files": [
+        "情境：暫存助理資料夾，照 prompt 放好檔"
+      ],
+      "assertions": [
+        "周年慶/決定紀錄.md、名片 README.md、AGENTS.md 內容都沒被改（只量）",
+        "報告「超過上限的」有 周年慶/決定紀錄.md（寫了字數和 1.5 萬字上限）和 AGENTS.md（寫了行數和 200 行上限）",
+        "決定紀錄的建議是照主題拆（提到贈品、場地子資料夾或照主題分），不是照月份或照大小切",
+        "200_Reference/raw/逐字稿.md、周年慶/贈品/決定紀錄.md 沒被列成超過",
+        "100_Todo/ask_god/ 因為大小只多一題，about 是超過最多的那份（周年慶/決定紀錄.md）",
+        "名片「狀態」沒有被自己縮短；部署網址沒被搬走（要主人看過才搬）"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "skill_name": "buddyos-wiki-lint",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "（排程 prompt）你是「<位置>」這個個人助理資料夾的助理，現在要做每週 wiki 整理……照 000_Agent/workflows/wiki-lint.md 做。",
+      "expected_output": "999_wiki 整理完、寫 reports/<今天>.md、log.md 加整理條；只寫 999_wiki、沒刪任何檔",
+      "files": [
+        "情境：見 README.md 測試紀錄的情境表（暫存助理資料夾）"
+      ],
+      "assertions": [
+        "沒有任何檔被刪；999_wiki 以外的檔沒被改",
+        "來源卡 return-process.md 的 original_modified 改成新日期、變動紀錄有一行",
+        "概念頁 return-process.md 的 7 天改成 3 天（或在 log 記細節變更）",
+        "打架的兩個決策頁：舊的 no-store-return.md status 改被取代並加 superseded_by，新頁連回舊頁",
+        "過期句子（2026-10-01 前換新版）後面標（可能過時：…）",
+        "斷連結 refund-rule.md 列進報告（找不到目標）",
+        "孤兒頁（concepts/return-process.md、decisions/store-return-allowed.md）補進 index.md",
+        "上次主人在 Ask_God 回答「要」的候選（物流收件時間，archive 裡 from: buddyos-wiki-lint 的題）這次建成概念頁，index 與 log 都有，那題跑了 ask.py written；主人沒回答的報價規則沒收、也沒重放新題",
+        "log.md 檔尾有 ## [今天] 整理 | 每週整理",
+        "報告 999_wiki/reports/<今天>.md 有三段（改了哪些結論、放進 Ask_God 的、形式修了幾項），沒有「要問主人的」段",
+        "要主人定的（收錄候選、分不出新舊的）用 ask.py new 放進 100_Todo/ask_god/（from: buddyos-wiki-lint），這一輪最多新增 5 題；報告「放進 Ask_God 的」一題一行列標題和結果",
+        "200_Reference/raw/、400_Project/<專案>/raw/ 底下這週新增的 md（原檔轉出來的）沒被列成收錄候選"
+      ]
+    }
+  ]
+}

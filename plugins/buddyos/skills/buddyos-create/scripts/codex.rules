@@ -1,0 +1,113 @@
+# 個人助理：Codex 指令規則（install.sh 裝成 .codex/rules/buddyos.rules，升級會覆蓋）
+# 對應 .claude/settings.json 的 deny 清單：刪檔、救不回來的指令一律 forbidden。
+# 只比對指令開頭（argv 前綴），寫法一變就比不到（例如 git push origin main --force）；
+# 另一道 PreToolUse hook（000_Agent/scripts/hooks/agent-hook.sh pretool）會整句再看一次。
+# 只在 Codex 信任這個資料夾時才生效。
+
+DEL = "刪檔指令，依基本規則擋下來：AI 不用 rm 這類指令刪檔。不要換寫法繞過；要刪就把完整檔案路徑列出來，使用者說好才搬進垃圾桶（Mac 用 /usr/bin/trash）。"
+DANGER = "救不回來的高風險指令，依基本規則擋下來。不要換寫法繞過；真的需要請使用者找維護者。"
+
+# ---- 刪檔 ----
+prefix_rule(
+    pattern = [["rm", "/bin/rm", "rmdir", "/bin/rmdir", "unlink", "/bin/unlink"]],
+    decision = "forbidden",
+    justification = DEL,
+    match = ["rm a.txt", "rm -rf build", "rmdir x", "unlink a"],
+    not_match = ["ls -la", "grep -rn rm .", "trash a"],
+)
+
+# ---- 搬垃圾桶（基本規則的刪檔方式，對應 .claude/settings.json 的 allow「Bash(/usr/bin/trash *)」）----
+# 要不要搬照 000_Agent/rules/safety.md「刪檔」（AGENTS.md 規矩第 2 條）：先列清單、使用者說好才搬。
+# host_executable 限定絕對路徑只認 /usr/bin/trash，別的路徑下叫 trash 的程式不放行。
+host_executable(name = "trash", paths = ["/usr/bin/trash"])
+prefix_rule(
+    pattern = [["trash", "/usr/bin/trash"]],
+    decision = "allow",
+    match = ["trash a.txt", "/usr/bin/trash a.txt"],
+    not_match = ["rm a.txt", "ls -la"],
+)
+prefix_rule(
+    pattern = [["del", "erase", "rd", "Remove-Item", "ri"]],
+    decision = "forbidden",
+    justification = DEL,
+    match = ["del a.txt", "rd /s /q x", "Remove-Item x"],
+)
+prefix_rule(
+    pattern = ["truncate"],
+    decision = "forbidden",
+    justification = DEL,
+)
+
+# ---- 救不回來的 ----
+prefix_rule(
+    pattern = [["sudo", "dd", "shutdown", "reboot", "mkfs", "mkfs.ext4", "mkfs.vfat", "mkfs.apfs", "diskpart", "format"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["sudo ls", "dd if=/dev/zero of=x", "shutdown -h now"],
+)
+prefix_rule(
+    pattern = ["diskutil", ["eraseDisk", "eraseVolume", "erase", "secureErase", "zeroDisk", "randomDisk", "reformat", "partitionDisk", "deleteVolume"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["diskutil eraseDisk APFS x disk2"],
+    not_match = ["diskutil list"],
+)
+prefix_rule(
+    pattern = ["chmod", "777"],
+    decision = "forbidden",
+    justification = DANGER,
+)
+prefix_rule(
+    pattern = ["chmod", "-R", "777"],
+    decision = "forbidden",
+    justification = DANGER,
+)
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["git reset --hard HEAD"],
+    not_match = ["git reset HEAD a.txt"],
+)
+# push 只擋助理資料夾（一律擋，連在助理資料夾開的對話裡推別的 repo 也擋）。
+# 這份規則只比得到指令開頭、看不出推的是哪個 repo，所以「推助理資料夾一律擋（只能走 bash 000_Agent/scripts/backup.sh）、
+# 推外面的 repo 一般 push 放行」交給 hook 整句判斷；這裡只擋開頭就看得出來的破壞性寫法（回到 0.5.49）；git send-pack 不管。
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--force-if-includes", "--mirror", "--delete", "-d", "--prune"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["git push -f", "git push --force origin main", "git push --mirror origin", "git push -d origin main"],
+    not_match = ["git push origin main", "git push origin HEAD"],
+)
+# gh（GitHub 指令工具）：刪 repo、改 repo 設定（可見度）一律擋；其餘 gh（含建 repo、gh api、gh alias）不管，gh 對助理備份 repo 的寫入由 hook 整句判斷。
+prefix_rule(
+    pattern = ["gh", "repo", ["delete", "edit"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["gh repo delete my-agent --yes", "gh repo edit my-agent --visibility public"],
+    not_match = ["gh repo create my-agent --private --source=. --remote=origin", "gh repo view my-agent"],
+)
+prefix_rule(
+    pattern = ["git", "clean",["-f", "-fd", "-df", "-fdx", "-xdf", "-dfx", "-fx", "-xf", "--force"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["git clean -fd"],
+    not_match = ["git clean -n"],
+)
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["git branch -D x"],
+    not_match = ["git branch -d merged"],
+)
+
+# ---- 換殼繞過（Windows 的 PowerShell、cmd）----
+# 待驗：Codex 在 Windows 預設用 PowerShell 跑指令；如果它把自己的外殼（powershell.exe -Command …）也拿來比對，
+# 下面這條會讓所有指令都被擋。Windows 實測若發生，把這條拿掉、只靠 hook。
+prefix_rule(
+    pattern = [["powershell", "powershell.exe", "pwsh", "pwsh.exe", "cmd", "cmd.exe"]],
+    decision = "forbidden",
+    justification = DANGER,
+    match = ["powershell -c Get-Date", "cmd /c del a.txt"],
+)

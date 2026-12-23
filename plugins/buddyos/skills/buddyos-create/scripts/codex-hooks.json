@@ -1,0 +1,70 @@
+{
+  "description": "個人助理：開場提醒（每週回顧、索引變長）、結束自動存檔、指令執行前攔刪檔、連接器寄出類一律擋（寄出關卡）、context 快滿提醒收工（install.sh 放的，升級會覆蓋）",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'd=\"$PWD\"; while [ ! -f \"$d/000_Agent/scripts/hooks/agent-hook.sh\" ] && [ \"$d\" != / ]; do d=\"$(dirname \"$d\")\"; done; exec bash \"$d/000_Agent/scripts/hooks/agent-hook.sh\" prompt codex'",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe 000_Agent/scripts/hooks/agent-hook.sh prompt codex",
+            "timeout": 5,
+            "statusMessage": "檢查對話長度"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'd=\"$PWD\"; while [ ! -f \"$d/000_Agent/scripts/hooks/agent-hook.sh\" ] && [ \"$d\" != / ]; do d=\"$(dirname \"$d\")\"; done; exec bash \"$d/000_Agent/scripts/hooks/agent-hook.sh\" start codex'",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe 000_Agent/scripts/hooks/agent-hook.sh start codex",
+            "timeout": 10,
+            "additionalContextLimit": 10000,
+            "statusMessage": "檢查開場提醒"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'd=\"$PWD\"; while [ ! -f \"$d/000_Agent/scripts/hooks/agent-hook.sh\" ] && [ \"$d\" != / ]; do d=\"$(dirname \"$d\")\"; done; exec bash \"$d/000_Agent/scripts/hooks/agent-hook.sh\" end codex'",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe 000_Agent/scripts/hooks/agent-hook.sh end codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'd=\"$PWD\"; while [ ! -f \"$d/000_Agent/scripts/hooks/agent-hook.sh\" ] && [ \"$d\" != / ]; do d=\"$(dirname \"$d\")\"; done; exec bash \"$d/000_Agent/scripts/hooks/agent-hook.sh\" pretool codex'",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe 000_Agent/scripts/hooks/agent-hook.sh pretool codex",
+            "timeout": 30,
+            "statusMessage": "檢查指令"
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.+__(?:(?:(?:[Gg]mail|GMAIL)|(?:[Gg]oogle|GOOGLE)_?(?:[Cc]alendar|CALENDAR)|(?:[Gg]oogle|GOOGLE)_?(?:[Dd]rive|DRIVE)|(?:[Gg]oogle|GOOGLE)_?(?:[Cc]hat|CHAT)|(?:[Cc]hatgpt|CHATGPT)_?(?:[Ss]pace|SPACE))_?)?(?:(?:[Ss]end|SEND)_?(?:[Mm]essage|MESSAGE)|(?:[Ss]end|SEND)_?(?:[Ee]mail|EMAIL)|(?:[Rr]eply|REPLY)|(?:[Rr]eply|REPLY)_?(?:[Aa]ll|ALL)|(?:[Ff]orward|FORWARD)|(?:[Ff]orward|FORWARD)_?(?:[Ee]mails|EMAILS)|(?:[Cc]reate|CREATE)_?(?:[Dd]raft|DRAFT)|(?:[Uu]pdate|UPDATE)_?(?:[Dd]raft|DRAFT)|(?:[Ss]end|SEND)_?(?:[Dd]raft|DRAFT)|(?:[Ss]hare|SHARE)_?(?:[Ff]ile|FILE)|(?:[Cc]reate|CREATE)_?(?:[Pp]ermission|PERMISSION)|(?:[Uu]pdate|UPDATE)_?(?:[Pp]ermission|PERMISSION)|(?:[Aa]dd|ADD)_?(?:[Pp]ermission|PERMISSION)|(?:[Cc]reate|CREATE)_?(?:[Ee]vent|EVENT)|(?:[Uu]pdate|UPDATE)_?(?:[Ee]vent|EVENT)|(?:[Rr]espond|RESPOND)_?(?:[Tt]o|TO)_?(?:[Ee]vent|EVENT)|(?:[Rr]espond|RESPOND)_?(?:[Ee]vent|EVENT)|(?:[Cc]reate|CREATE)_?(?:[Ff]ilter|FILTER)|(?:[Cc]reate|CREATE)_?(?:[Ff]orwarding|FORWARDING)_?(?:[Aa]ddress|ADDRESS)|(?:[Uu]pdate|UPDATE)_?(?:[Aa]uto|AUTO)_?(?:[Ff]orwarding|FORWARDING)|(?:[Uu]pdate|UPDATE)_?(?:[Ff]orwarding|FORWARDING)|(?:[Cc]reate|CREATE)_?(?:[Ff]orwarding|FORWARDING)_?(?:[Rr]ule|RULE)|(?:[Uu]pdate|UPDATE)_?(?:[Vv]acation|VACATION)|(?:[Cc]reate|CREATE)_?(?:[Rr]ule|RULE)|(?:[Uu]pdate|UPDATE)_?(?:[Ss]pace|SPACE)_?(?:[Ss]haring|SHARING)|(?:[Uu]pdate|UPDATE)_?(?:[Pp]age|PAGE)_?(?:[Ss]haring|SHARING)|(?:[Bb]ulk|BULK)_?(?:[Uu]pdate|UPDATE)_?(?:[Ff]ile|FILE)_?(?:[Cc]omments|COMMENTS))$|^mcp__.+__(sites(__|_)(update_site_access|update_access)|plugin_creator(__|_)share_plugin|pets(__|_)share_pet)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'd=\"$PWD\"; while [ ! -f \"$d/000_Agent/scripts/hooks/outbound-gate.sh\" ] && [ \"$d\" != / ]; do d=\"$(dirname \"$d\")\"; done; bash \"$d/000_Agent/scripts/hooks/outbound-gate.sh\" codex; r=$?; if [ $r = 0 ] || [ $r = 2 ]; then exit $r; fi; echo \"寄出關卡程式不在或執行失敗，為安全起見先擋下，請找維護者。\" >&2; exit 2'",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe -c \"bash 000_Agent/scripts/hooks/outbound-gate.sh codex; r=$?; if [ $r = 0 ] || [ $r = 2 ]; then exit $r; fi; echo outbound-gate error, blocked >&2; exit 2\"",
+            "timeout": 30,
+            "statusMessage": "檢查寄出"
+          }
+        ]
+      }
+    ]
+  }
+}

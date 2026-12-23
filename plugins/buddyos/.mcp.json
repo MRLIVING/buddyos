@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "buddyos-mcp": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/ext-launch.mjs"],
+      "env": {
+        "ASSISTANT_DIR": "${user_config.assistant_dir}",
+        "BUDDYOS_CHAT_DISABLED": "1"
+      }
+    }
+  }
+}

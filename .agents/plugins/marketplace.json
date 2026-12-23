@@ -1,0 +1,20 @@
+{
+  "name": "buddyos",
+  "interface": {
+    "displayName": "BuddyOS"
+  },
+  "plugins": [
+    {
+      "name": "buddyos",
+      "source": {
+        "source": "local",
+        "path": "./plugins/buddyos"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

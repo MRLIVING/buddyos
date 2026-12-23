@@ -1,0 +1,1870 @@
+<title>{{PAGE_TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Silkscreen&display=swap">
+<style>
+/* 版面：最上面一張滿版像素辦公室地圖；下面左邊圖例與時間快轉、右邊點選的名片；再下面員工名冊與這小時的臨時工。手機上地圖在自己的框裡左右滑動。單一白底主題（發布頁一律白底）。 */
+:root{
+  --bg:#FFFFFF; --ink:#1A1A1A; --muted:#6B6960; --line:#E4E4E4; --soft:#F6F6F4;
+  --blue:#1865FF; --lightblue:#C9DAEA; --greige:#A09C8E; --fun:#F4ECF7; --temp:#E9C46A; --boss:#22304A;
+  --ok:#257E3B; --warn:#966708; --alert:#A9193D;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;
+  --font-pixel:"Silkscreen","Courier New",monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+.wrap>*{min-width:0}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+h1{font-size:28px;margin:0;letter-spacing:.02em;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.clock{font-family:var(--font-pixel);font-size:20px;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.clock small{display:block;font-family:var(--font-body);font-size:13px;color:var(--muted)}
+.mapscroll{width:100%;overflow-x:auto;overflow-y:hidden;border:2px solid var(--ink);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.mapbox{position:relative;width:100%;min-width:760px;aspect-ratio:560/420;background:#CFCBC0;touch-action:pan-x pan-y}
+#map{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.live{font-size:12px;color:var(--muted);margin:6px 0 0}
+.live.bad{color:var(--warn)}
+.livebtn{font:500 13px var(--font-body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:4px 10px;cursor:pointer;margin-top:6px}
+.livebtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.swipe{display:none;font-size:13px;color:var(--muted);margin:6px 0 0}
+@media (max-width:800px){.swipe{display:block}}
+.tag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;font:500 12px/1.25 var(--font-body);padding:1px 4px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);white-space:nowrap;cursor:pointer;border-radius:0}
+.tag.work{background:var(--blue);border-color:var(--blue);color:#fff}
+.tag.off{background:var(--fun);color:var(--ink);border-color:var(--greige)}
+.tag.fax{background:#ECE7DC;border-color:#8A6A44;color:var(--ink);font-size:11px;padding:0 3px}
+.tag.baobao{background:#E07A1F;border-color:#B85F12;color:#fff;font-weight:700;z-index:2}
+.tag.temp{background:var(--temp);border-color:#B8902E;color:var(--ink)}
+.tag.boss{background:var(--boss);border-color:var(--boss);color:#fff;font-weight:700}
+.tag.stale{background:var(--alert);border-color:var(--alert);color:#fff}
+.tag.leave{background:var(--soft);color:var(--muted);border-color:var(--greige)}
+.tag.stale,.tag.sel,.tag.boss{z-index:2}
+.tag.sel{outline:2px solid var(--ink);outline-offset:1px}
+.tag:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.room-label{position:absolute;font:700 13px/1.2 var(--font-body);color:var(--ink);opacity:.75;pointer-events:none;white-space:nowrap}
+.room-label.door{font-weight:500;font-size:12px;background:#fff;border:1px solid var(--greige);padding:0 5px;opacity:1;max-width:26%;overflow:hidden;text-overflow:ellipsis}
+.room-label.door.clone{max-width:none;background:#FDECEA;border-color:#C34135;color:var(--ink)}
+.room-label.door.officesign{white-space:normal;line-height:1.25;overflow:visible}
+.room-label.door.dark{background:#3A3A3A;color:#D9D4C8;border-color:#3A3A3A}
+.wbtitle{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.wbline{font-weight:500;font-size:9px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;color:#2A3A5A}
+.wbname{position:absolute;font:700 10px/1.2 var(--font-body);color:#1A1A1A;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;pointer-events:none;font-style:normal;letter-spacing:.01em}
+.floors{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px;color:var(--muted)}
+.floorbtn{font:500 13px var(--font-body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:3px 12px;cursor:pointer}
+.floorbtn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.floorbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.room-sign.stairs{pointer-events:auto;cursor:pointer;background:#fff;border-color:var(--ink)}
+.room-label.floortitle{font-size:16px;opacity:.85}
+.room-sign{position:absolute;font:500 12px/1.3 var(--font-body);color:var(--ink);background:var(--temp);border:1px solid #B8902E;padding:0 5px;pointer-events:none;white-space:nowrap}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:20px;align-items:start}
+@media (max-width:820px){.below{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border:1px solid var(--ink);vertical-align:-2px;margin-right:4px}
+.sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;font-size:13px;color:var(--muted)}
+.sim input{flex:1 1 180px;accent-color:var(--blue)}
+.sim button{font:500 13px var(--font-body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:4px 10px;cursor:pointer}
+.sim .mode[aria-checked="true"]{background:var(--ink);color:#fff}
+.sim button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.panel{border:2px solid var(--ink);padding:16px;display:grid;gap:10px;background:#fff;min-width:0}
+.panel h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+.panel .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.pill.work{color:var(--blue)} .pill.idle,.pill.wait,.pill.report{color:var(--ink)} .pill.off{color:#7A4E8C} .pill.stale{color:var(--alert)} .pill.leave{color:var(--greige)} .pill.temp{color:#8A6516} .pill.boss{color:var(--boss)}
+.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0}
+.mono{font-family:var(--font-pixel);font-variant-numeric:tabular-nums;font-size:13px}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.note{font-size:13px;color:var(--warn);margin:0}
+.note:empty{display:none}
+h3{font-size:17px;margin:8px 0 0}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{border:1px solid var(--line);padding:10px 12px;display:grid;gap:4px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:0}
+.card:hover,.card.sel{border-color:var(--ink)}
+.card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card b{font-size:15px}
+.card .meta{font-size:13px;color:var(--muted)}
+.card .last{font-size:13px}
+.card.clone{cursor:default}
+.clonerow{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;text-align:left;font:inherit;font-size:13px;background:none;border:0;border-top:1px dashed var(--line);padding:5px 0 3px;color:inherit;cursor:pointer}
+.clonerow .cn{font-weight:700}
+.clonerow.sel,.clonerow:hover{background:var(--soft)}
+.clonerow:focus-visible{outline:2px solid var(--blue)}
+.card.is-stale{border-color:var(--alert)}
+.card.is-boss{border-color:var(--boss)}
+.group{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.06em;margin:6px 0 -2px}
+.temps{display:grid;gap:6px}
+.temps .row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 6.5em;gap:10px;align-items:center;padding:6px 10px;border:1px solid var(--line);font-size:14px}
+.temps .row b{font-weight:500;overflow-wrap:anywhere}
+.temps .row .n{font-variant-numeric:tabular-nums;text-align:right}
+.temps .row .where{font-size:13px;color:var(--muted)}
+.temps .empty{font-size:14px;color:var(--muted);margin:0}
+.punchbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.maptools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 6px}
+.maptools .floors{margin:0 0 0 auto}
+.punch{font:700 13px var(--font-body);background:var(--boss);color:#fff;border:1px solid var(--boss);padding:3px 12px;cursor:pointer}
+.punch:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.punchmsg{font-size:13px;color:var(--ink);margin:0}
+.punchmsg:empty{display:none}
+.beep{position:absolute;transform:translate(-50%,-100%);font:700 12px/1.2 var(--font-body);background:#257E3B;color:#fff;padding:1px 5px;pointer-events:none}
+.qrbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;border:1px solid var(--line);padding:14px}
+@media (max-width:520px){.qrbox{grid-template-columns:minmax(0,1fr)}}
+.qrbox img{width:180px;height:180px;image-rendering:pixelated;background:#fff}
+.qrbox code{font-size:12px;overflow-wrap:anywhere;color:var(--muted)}
+footer summary{cursor:pointer;font-weight:700}
+footer p{margin:6px 0 0;max-width:80ch}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+/* ===== PETS 掛點：寵物工具列 CSS 開始 ===== */
+.pettools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 0;font-size:13px;color:var(--ink)}
+.pettools .petlab{color:var(--muted);font-weight:700}
+.petchk{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.petchk input{accent-color:var(--blue);margin:0}
+.petchk i{display:inline-block;width:10px;height:10px;border:2px solid var(--ink)}
+.petrand{font:500 13px var(--font-body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:3px 12px;cursor:pointer}
+.petrand:focus-visible,.petchk input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pettools .pethint{font-size:12px;color:var(--muted)}
+/* ===== PETS 掛點：寵物工具列 CSS 結束 ===== */
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="hTitle">{{PAGE_TITLE}}</h1>
+      <p class="sub">一個排程就是一個員工。每位員工照自己的班表上工，到點就坐回位子做事，做完回報一句結果；有事要報就去找 Boss。</p>
+    </div>
+    <div class="clock"><span id="clk">--:--</span><small id="clkSub">{{TZ_LABEL}}時間</small></div>
+  </header>
+
+
+  <div>
+    <div class="maptools"><button type="button" class="punch" id="punchBtn" hidden>Boss 打卡</button><p class="punchmsg" id="punchMsg" role="status"></p><div class="floors" id="floors" aria-label="樓層"></div></div>
+    <div class="mapscroll" id="mapscroll">
+      <div class="mapbox" id="mapbox">
+        <canvas id="map" width="560" height="420" aria-label="像素辦公室地圖：秘書室、資料室、娛樂室、會議室、茶水間、Boss 辦公室；2F 知識庫"></canvas>
+        <div class="overlay" id="overlay"></div>
+      </div>
+    </div>
+    <div class="pettools" id="petTools" role="group" aria-label="寵物"></div><!-- PETS 掛點：寵物工具列（內容由 buildPetTools 產生） -->
+    <p class="swipe">地圖可以在框裡左右滑動，看完整間辦公室。</p>
+    <p class="live" id="liveNote">點名資料：讀取中…</p>
+    <button type="button" class="livebtn" id="liveBtn" hidden>允許讀取本機點名資料</button>
+  </div>
+
+  <div class="below">
+    <div>
+      <div class="legend">
+        <span><i style="background:var(--boss);border-color:var(--boss)"></i>Boss</span>
+        <span><i style="background:var(--blue);border-color:var(--blue)"></i>做事中（觸發後約 10 分鐘）</span>
+        <span><i style="background:#fff"></i>上班中、閒晃、會報</span>
+        <span><i style="background:var(--fun);border-color:var(--greige)"></i>下班・在娛樂室玩</span>
+        <span><i style="background:var(--temp);border-color:#B8902E"></i>臨時工（對話、派出的 agent）</span>
+        <span><i style="background:var(--alert);border-color:var(--alert)"></i>可能停了</span>
+      </div>
+      <div class="sim">
+        <label for="simRange">看一天的樣子</label>
+        <input type="range" id="simRange" min="0" max="1439" step="5" value="0">
+        <span class="mono" id="simVal">現在</span>
+        <button type="button" id="simNow">回到現在</button>
+      </div>
+      <div class="sim modes" role="radiogroup" aria-label="上班模式">
+        <span>上班模式</span>
+        <button type="button" role="radio" class="mode" data-mode="company" aria-checked="true">固定班表</button>
+        <button type="button" role="radio" class="mode" data-mode="actual" aria-checked="false">實際排程</button>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite">
+      <div class="who"><h2 id="pName">點一位員工</h2><span class="pill" id="pState" hidden></span></div>
+      <dl class="kv" id="pKv">
+        <dt id="pDutyK">負責</dt><dd id="pDuty">滑鼠移到名牌上、或點一下，看他負責什麼。</dd>
+        <dt id="pShiftK">班表</dt><dd id="pShift">—</dd>
+        <dt id="pLastK">最後回報</dt><dd id="pLast">—</dd>
+      </dl>
+      <p class="hint" id="pClone" hidden>同一個排程的分身：信件／Chat／行事曆</p>
+      <p class="note" id="dbNote"></p>
+      <p class="hint">回報只放時間和數字，不放訊息內容、人名或客戶資料。</p>
+    </aside>
+  </div>
+
+  <section>
+    <h3>員工名冊</h3>
+    <div class="roster" id="roster"></div>
+  </section>
+
+  <section>
+    <h3>這小時的臨時工</h3>
+    <p class="hint" id="tempsAt">臨時工＝這小時的對話和派出的 agent，照專案分組。</p>
+    <div class="temps" id="temps"></div>
+  </section>
+
+  <section id="qrSection">
+    <h3>打卡用 QR code</h3>
+    <div class="qrbox">
+      <img alt="Boss 打卡用 QR code：打開這頁並打卡" src="{{QR_SRC}}">
+      <div>
+        <p class="hint">Boss 用手機掃這張圖，會打開這頁並自動打卡：同一天第一次掃＝上班，之後再掃＝下班，隔天重來。每個人各打各的卡（認登入的帳號）；地圖上的 Boss 只跟著這頁擁有者（<span class="ownerName">主人</span>）的卡。這頁本身不能列印，要印請用另外存好的圖片檔。</p>
+        <code id="qrUrl">{{PAGE_URL}}#checkin</code>
+      </div>
+    </div>
+  </section>
+
+  <footer><details class="reveal"><summary>班表、會報、臨時工的規則</summary><p id="rulesText">讀到點名資料後，這裡會依你的員工寫出班表、會報、臨時工的規則。</p></details></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=560,H=420,TP={{TZ_OFFSET_MS}},DAYMS=864e5;
+var DAYN=["日","一","二","三","四","五","六"];
+var ALL=[0,1,2,3,4,5,6];
+function hourly(h1,h2,m){var a=[];for(var h=h1;h<=h2;h++)a.push(h*60+m);return a;}
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var SPEED=42;
+
+/* ---------- 寵物（預設寵物，可改）：PETS 掛點：寵物名單
+   預設 2 隻狗（Hero、迪迪，馬爾濟斯）、3 隻貓（橘子、黑豆、花花）。想換成自己家的寵物，改這裡就好：
+   - 可以改：name（名字）、breed（品種，點牠時名片顯示）、desc（個性）、顏色：fur 毛色、shade 陰影、ol 外框、
+     狗的 bow／bow2 蝴蝶結（亮／暗）、貓的 eye 眼睛、三花的 p1／p2 斑點。
+   - 不要改：id（勾選記在這台裝置用 id）、kind（dog 狗／cat 貓，決定畫法和上廁所的地方）。
+   - 不想要哪隻：在地圖下方的寵物工具列取消勾選就好，不用刪這裡。 */
+var PETS=[
+ {id:"hero",kind:"dog",name:"Hero",breed:"馬爾濟斯（白色長毛、藍色蝴蝶結）",desc:"最愛跟在 Boss 腳邊巡辦公室，誰叫牠都會搖尾巴。",fur:"#FFFFFF",shade:"#DCD5C8",ol:"#9C9486",bow:"#2F6BFF",bow2:"#1A45B0"},
+ {id:"didi",kind:"dog",name:"迪迪",breed:"馬爾濟斯（白色長毛、粉紅蝴蝶結）",desc:"睡覺專家，哪裡有軟墊就往哪裡躺。",fur:"#FFFFFF",shade:"#DCD5C8",ol:"#9C9486",bow:"#F27BA8",bow2:"#C2477A"},
+ {id:"orange",kind:"cat",name:"橘子",breed:"橘虎斑貓",desc:"辦公室的胖胖監工，最愛坐在櫃子上看大家上班。",fur:"#E8892E",shade:"#A9560F",ol:"#6E3A0C",eye:"#3E8E4E"},
+ {id:"kuro",kind:"cat",name:"黑豆",breed:"黑貓",desc:"走路沒有聲音，常常突然出現在你腳邊。",fur:"#2A2A2A",shade:"#151515",ol:"#111111",eye:"#E9C46A"},
+ {id:"calico",kind:"cat",name:"花花",breed:"三花貓",desc:"喜歡趴在印表機上取暖，印出來的紙偶爾沾到貓毛。",fur:"#FFFFFF",shade:"#D9D2C6",ol:"#8A8378",eye:"#3E8E4E",p1:"#E8892E",p2:"#2A2A2A"}
+];
+
+/* ---------- 員工：由人資點名 csv 的 staff 列產生；角色決定座位與動作 ---------- */
+var NAMES={a:"助理",o:"主人"};
+var PALS={morning:["#3B2A20","#F2C9A0","#1865FF","#2E3440"],incoming:["#1A1A1A","#EBC29B","#C34135","#3A3A3A"],"daily-log":["#6B4A2B","#F4D2B0","#257E3B","#2B2B2B"],tomorrow:["#2A2A2A","#E8BE96","#966708","#41454D"],weekly:["#A0522D","#F2C9A0","#A09C8E","#2E3440"],wiki:["#1A1A1A","#F0C8A4","#6A5ACD","#333"],memory:["#4A3426","#EDC6A0","#0E7C86","#2B2B2B"],diary:["#222","#F3CDA8","#E07A1F","#3A3A3A"],hr:["#5A3A22","#F2C9A0","#6A5ACD","#2E3440"]};
+var PAL_LEAVE=["#555","#EAC7A3","#B5B1A5","#444"];
+var PAL_OTHER=[["#3B2A20","#EDC6A0","#0E7C86","#2E3440"],["#2A2A2A","#F2C9A0","#A0522D","#41454D"],["#5A3A22","#E8BE96","#1865FF","#2B2B2B"],["#1A1A1A","#F0C8A4","#257E3B","#3A3A3A"]];
+/* 固定座位：秘書室 6 席＝訊息三分身 0–2、早安 3、明天清單 4、每週回顧 5；資料室 4 席＝日誌 0、日記 3；2F 知識庫書桌＝wiki 0、記憶 1。
+   其他排程先坐秘書室空位、再坐資料室空位，都滿了就共用（只有做事中才坐下）。座位不會增加。 */
+var ROLE_SEAT={morning:["sec",3],"daily-log":["arch",0],tomorrow:["sec",4],weekly:["sec",5],wiki:["lib",0],memory:["lib",1],diary:["arch",3]};
+var ROLE_ORDER=["morning","incoming","daily-log","tomorrow","weekly","wiki","memory","diary","other","hr"];
+var STAFF=[],BYID={},staffSig="";
+function splitNums(v){return String(v||"").split(/\s+/).filter(function(x){return x!=="";}).map(Number).filter(function(n){return !isNaN(n);});}
+function buildStaff(rows){
+ var list=[],usedSec={},usedArch={},others=[];
+ rows.slice().sort(function(a,b){var ra=ROLE_ORDER.indexOf(a.role),rb=ROLE_ORDER.indexOf(b.role);return (ra<0?8:ra)-(rb<0?8:rb);}).forEach(function(r){
+  var role=r.role||"other",on=r.enabled!=="0",days=splitNums(r.days),times=splitNums(r.times);
+  var b={id:r.id,role:role,tag:(r.value||r.name||r.id).slice(0,8),name:r.name||r.id,duty:r.title||"",shift:r.shift||"",days:days,times:times};
+  if(role==="hr"){b.every=Math.max(10,meta.interval_sec||30);b.days=ALL;b.times=[0];b.room="hr";b.desk=0;b.pal=PALS.hr;list.push(b);return;}
+  if(!on){b.leave=true;b.tag="休假";b.room="lounge";b.desk=0;b.pal=PAL_LEAVE;list.push(b);return;}
+  if(role==="incoming"){
+   [["mail","信件","整理 Gmail 新收到的信","result_mail"],["chat","Chat","整理 Google Chat 新訊息","result_chat"],["cal","行事曆","看訊息裡講定的會議，建行事曆草稿","result_calendar"]].forEach(function(c,i){
+    list.push({id:"incoming-"+c[0],role:role,tag:"訊息・"+c[1],name:"訊息・"+c[1],part:c[1],duty:c[2],field:c[3],src:r.id,days:days,times:times,shift:b.shift,room:"sec",desk:i,pal:PALS.incoming});usedSec[i]=1;});
+   return;
+  }
+  var seat=ROLE_SEAT[role];
+  if(seat){b.room=seat[0];b.desk=seat[1];b.pal=PALS[role];if(role==="wiki"||role==="memory")b.workAt="lib";if(role==="diary")b.workAt="talk";
+   if(seat[0]==="sec")usedSec[seat[1]]=1;if(seat[0]==="arch")usedArch[seat[1]]=1;list.push(b);return;}
+  others.push(b);list.push(b);
+ });
+ others.forEach(function(o,k){
+  o.pal=PAL_OTHER[k%PAL_OTHER.length];var d=-1,i;
+  for(i=0;i<6;i++)if(!usedSec[i]){d=i;break;}
+  if(d>=0){o.room="sec";o.desk=d;usedSec[d]=1;return;}
+  for(i=0;i<4;i++)if(!usedArch[i]){d=i;break;}
+  if(d>=0){o.room="arch";o.desk=d;usedArch[d]=1;return;}
+  o.room="sec";o.desk=k%6;
+ });
+ var hrs=list.filter(function(x){return x.room==="hr";}),lv=list.filter(function(x){return x.leave;});
+ lv.forEach(function(x,i){x.leaveIdx=i;});
+ return list.filter(function(x){return x.room!=="hr"&&!x.leave;}).concat(hrs).concat(lv);
+}
+/* 員工名單變了才換：新來的建角色、走掉的拿掉名牌；同一位的資料直接換新 */
+function applyStaff(list){
+ var sig=JSON.stringify(list.map(function(x){return [x.id,x.room,x.desk,x.leave,x.leaveIdx,x.times,x.days,x.name,x.tag,x.shift,x.duty,x.every];}));
+ if(sig===staffSig)return;staffSig=sig;
+ STAFF=list;BYID={};STAFF.forEach(function(x){BYID[x.id]=x;});
+ Object.keys(actors).forEach(function(k){
+  if(!BYID[k]){delete actors[k];if(tags[k]){tags[k].remove();delete tags[k];}if(libTags[k]){libTags[k].remove();delete libTags[k];}return;}
+  var a=actors[k];if(a.s.room!==BYID[k].room||a.s.desk!==BYID[k].desk||a.s.leave!==BYID[k].leave)a.stKey=null;a.s=BYID[k];
+ });
+ if(selected&&!BYID[selected]&&["boss","bao","fax","lib"].indexOf(selected)<0&&selected.indexOf("room")!==0&&selected.indexOf("pet:")!==0)selected=null;   /* PETS 掛點：選到寵物不清掉 */
+}
+var BOSS_IN=600,BOSS_OUT=1140;   /* 讀到 csv 後換成設定檔的固定班表 */
+var ENTRANCE={x:0,y:190},CLOCK={x:24,y:190};
+
+/* ---------- 地圖幾何（邏輯像素 560×420） ----------
+   上排：秘書室（左）＋娛樂室（右上大間）；走廊；中排：三間會議室（左邊有直走道接到下層走廊）；走廊；下排：茶水間＋Boss 辦公室 */
+var R={
+ sec:{x:8,y:8,w:176,h:168,floor:"#F1EDE4",label:"秘書室"},
+ arch:{x:192,y:8,w:116,h:168,floor:"#EEE8DC",label:"資料室"},
+ fun:{x:316,y:8,w:236,h:168,floor:"#F4ECF7",label:"娛樂室"},
+ hall1:{x:8,y:184,w:544,h:24,floor:"#E4E4E4"},
+ corr:{x:8,y:208,w:24,h:96,floor:"#E4E4E4"},
+ hall2:{x:8,y:304,w:544,h:24,floor:"#E4E4E4"},
+ lounge:{x:8,y:336,w:216,h:76,floor:"#EFE7DA",label:"茶水間"},
+ office:{x:232,y:336,w:166,h:76,floor:"#F7F7F5",label:"辦公室"},
+ boss:{x:406,y:336,w:146,h:76,floor:"#EEF1F6",label:"Boss 辦公室"}
+};
+/* 會議室：一場對話一間，一排 3 間，不夠就往下多長一排（EXTRA＝多出來的高度；y≥300 的東西畫的時候往下移 EXTRA） */
+var BASEMEET=[{x:40,w:164},{x:212,w:164},{x:384,w:168}],ROW_H=112,EXTRA=0,MAPPING=true;
+var MEET=[];
+function Y(y){return (MAPPING&&y>=300)?y+EXTRA:y;}
+function layoutRooms(){MEET=BASEMEET.map(function(b){return {x:b.x,y:216,w:b.w,h:80,row:0};});EXTRA=0;}
+layoutRooms();
+/* 2 樓以上：一層 2 排×3 間，大小同 1 樓的會議室 */
+var UPPER=[];[132,252].forEach(function(y){BASEMEET.forEach(function(b){UPPER.push({x:b.x,y:y,w:b.w,h:80,row:0});});});
+var STAIRS={x:534,y:190};
+/* 2F 知識庫（固定在 2F 左上角）：書架、檔案櫃、閱讀桌、檯燈；wiki 整理、記憶整理做事時坐在書桌 */
+var LIB={x:8,y:8,w:252,h:84},LIB_DESK={x:122,y:52,w:76,h:14},LIB_SEATS=[{x:136,y:62},{x:170,y:62}],LIB_BOOK_MAX=70,LIB_DRAWERS=8,LIB_PER_DRAWER=10;
+/* 傳真機：秘書室左牆的小桌，訊息三分身做事時會走過來拿紙 */
+var FAX={x:10,y:62},FAX_SPOT={x:26,y:64},fax={t:0,period:0,blink:0};
+var FLOOR=1;try{var sf=parseInt(window.localStorage.getItem("officeFloor"),10);if(sf>=1&&sf<20)FLOOR=sf;}catch(e){}
+function floorOf(si){return si<3?1:2+Math.floor((si-3)/6);}
+function rectOf(si){return si<3?MEET[si]:UPPER[(si-3)%6];}
+function roomLabel(si){return floorOf(si)+"F 會議室 "+(si<3?si+1:((si-3)%6)+1);}
+function floorCount(){return 1+Math.max(1,Math.ceil(Math.max(0,plan.rooms.length-3)/6));}
+function viewRooms(){if(FLOOR===1)return MEET.map(function(r,i){return {r:r,si:i};});var base=3+(FLOOR-2)*6;return UPPER.map(function(r,k){return {r:r,si:base+k};});}
+var DOORS=[[306,328,16,8],[308,118,8,34],[184,122,8,28],[236,176,24,8],[144,176,24,8],[426,176,24,8],[120,328,24,8],[414,328,20,8]];
+var SEC_DESKS=[];for(var i=0;i<6;i++)SEC_DESKS.push({x:24+(i%3)*56,y:36+Math.floor(i/3)*64});
+var ARCH_DESKS=[{x:204,y:60},{x:252,y:60},{x:204,y:116},{x:252,y:116}];
+var ARCH_LANE=100;
+function seatOf(d){return {x:d.x+14,y:d.y+10};}
+var LANE_TOP=74,LANE_BOT=136,GAPS=[12,66,122,174],HALL1=190,HALL2=310,CORR_X=12;
+var IDLE_ARCH=[{x:200,y:26},{x:240,y:26},{x:278,y:28},{x:206,y:150},{x:276,y:150}];
+var IDLE=[
+ {x:26,y:16},{x:150,y:16},{x:176,y:58},{x:70,y:152},{x:124,y:150},
+ {x:68,y:352,seat:1,pose:"front"},{x:50,y:366,seat:1,pose:"front"},{x:86,y:366,seat:1,pose:"front"},{x:68,y:388,seat:1,pose:"back"},{x:24,y:352,pour:1},{x:132,y:364,seat:1,pose:"front"},{x:160,y:364,seat:1,pose:"front"},{x:146,y:388,seat:1,pose:"back"}
+];
+/* 娛樂室的位置：pose＝背對（back）或面向（front），act＝在玩什麼，obj＝玩的東西 */
+var FUN=[
+ {x:334,y:30,pose:"back",act:"打電動",obj:"tv1",arms:1,below:1},{x:352,y:30,pose:"back",act:"打電動",obj:"tv1",arms:1,below:1},
+ {x:385,y:36,pose:"back",act:"玩機台",obj:"arc1",arms:1,below:1},{x:405,y:36,pose:"back",act:"玩機台",obj:"arc2",arms:1,below:1},
+ {x:378,y:86,pose:"front",act:"打牌",obj:"cards",arms:1},{x:344,y:104,pose:"front",act:"打牌",obj:"cards",arms:1},
+ {x:410,y:104,pose:"front",act:"打牌",obj:"cards",arms:1},{x:378,y:126,pose:"back",act:"打牌",obj:"cards",arms:1},
+ {x:480,y:56,pose:"back",act:"看電視",obj:"tv2"},{x:500,y:56,pose:"back",act:"看電視",obj:"tv2"},{x:520,y:56,pose:"back",act:"看電視",obj:"tv2"},
+ {x:444,y:118,pose:"front",act:"打撞球",obj:"pool",cue:1},{x:522,y:124,pose:"front",act:"打撞球",obj:"pool",cue:-1}
+];
+var LEAVE_SPOTS=[{x:190,y:386},{x:174,y:386},{x:206,y:386}];
+/* 談心室：兩張相對的單人沙發、小茶几；門在正中間 x306～322，家具都在門下方走道兩側與下半部 */
+var TALK_L={x:272,y:366},TALK_R={x:336,y:366},DIARY_SPOT={x:304,y:388};
+var BOSS_SEAT={x:466,y:348};
+var VISIT=[{x:466,y:382},{x:452,y:386},{x:480,y:386}];  /* 會報站位在 Boss 桌前；三個分身同時來才會用到旁邊兩格 */
+
+/* ---------- 時間 ---------- */
+var simMin=null;
+function nowMs(){return Date.now();}
+function tpParts(ms){var d=new Date(ms+TP);return {dow:d.getUTCDay(),min:d.getUTCHours()*60+d.getUTCMinutes(),sec:d.getUTCSeconds(),mo:d.getUTCMonth()+1,da:d.getUTCDate()};}
+function viewParts(){var p=tpParts(nowMs());if(simMin!==null){p.min=simMin;p.sec=0;}return p;}
+function pad(n){return (n<10?"0":"")+n;}
+function hm(m){return pad(Math.floor(m/60))+":"+pad(m%60);}
+function dayKey(ms){var d=new Date(ms+TP);return d.toISOString().slice(0,10);}
+function isoTP(ms){return new Date(ms+TP).toISOString().slice(0,19)+{{TZ_SUFFIX_JS}};}
+/* Boss 今天的上下班時間（規則 A）：沒打上班卡照 10:00～19:00；有打卡照實際時間；有上班卡沒下班卡，19:00 下班 */
+function bossTimes(){
+ var r=reports.boss,today=dayKey(nowMs()),t={in:BOSS_IN,out:BOSS_OUT,punchIn:null,punchOut:null};
+ if(r){
+  var i=Date.parse(r.in||""),o=Date.parse(r.out||"");
+  if(!isNaN(i)&&dayKey(i)===today){t.punchIn=i;t.in=tpParts(i).min;
+   if(!isNaN(o)&&dayKey(o)===today&&o>i){t.punchOut=o;t.out=tpParts(o).min;}
+   else t.out=t.in>=BOSS_OUT?1440:BOSS_OUT;}
+ }
+ return t;
+}
+function bossOn(p){var t=bossTimes();return p.min>=t.in&&p.min<t.out;}
+
+/* 上班模式：company＝固定班表（員工跟 Boss 同班 10:00～19:00，班表外的工作照實際時間）；actual＝實際排程 */
+var MODE="company";
+try{var sm=window.localStorage.getItem("officeMode");if(sm==="company"||sm==="actual")MODE=sm;}catch(e){}
+var CO_IN=600,CO_OUT=1140;
+function stateOf(s,p){
+ if(s.leave)return "leave";
+ if(s.every)return "work";
+ if(MODE==="company"){
+  if(s.days.indexOf(p.dow)>=0)for(var j=0;j<s.times.length;j++){var dj=p.min-s.times[j];if(dj>=0&&dj<10)return "work";}
+  return (p.min>=CO_IN&&p.min<CO_OUT)?"idle":"off";
+ }
+ var first=Math.min.apply(null,s.times),last=Math.max.apply(null,s.times);
+ if(s.days.indexOf(p.dow)<0)return "off";
+ for(var k=0;k<s.times.length;k++){var d=p.min-s.times[k];if(d>=0&&d<10)return "work";}
+ if(p.min>=first-30&&p.min<=Math.min(1439,last+40))return "idle";
+ return "off";
+}
+
+/* ---------- 回報：reports/<代號>；信件／Chat／行事曆共用 reports/incoming；臨時工 reports/temps ---------- */
+var reports={};
+function lastMs(id){var r=reports[id];if(!r||!r.at)return null;var t=Date.parse(r.at);return isNaN(t)?null:t;}
+function missedCount(s,last,now){
+ var GR=15*60e3,n=0,lt=last+TP,nt=now+TP-GR,ds=Math.floor(lt/DAYMS)*DAYMS;
+ for(var g=0;ds<=nt&&g<40;ds+=DAYMS,g++){
+  var dow=new Date(ds).getUTCDay();if(s.days.indexOf(dow)<0)continue;
+  for(var k=0;k<s.times.length;k++){var t=ds+s.times[k]*60e3;if(t>lt&&t<=nt)n++;}
+ }
+ return n;
+}
+function isStale(s){if(s.leave)return false;var l=lastMs(s.src||s.id);if(l===null)return false;if(s.every)return nowMs()-l>2*s.every*1000+120e3;return missedCount(s,l,nowMs())>=2;}
+function fmtTime(ms){var p=tpParts(ms);return p.mo+"/"+p.da+" "+hm(p.min);}
+function resultOf(s){var r=reports[s.src||s.id];if(!r)return "";var v=r[s.field||"result"];return typeof v==="string"?v.slice(0,40):"";}
+function fmtReport(s){
+ var l=lastMs(s.src||s.id);if(l===null)return "還沒回報";
+ var res=resultOf(s);return fmtTime(l)+(res?" · "+res:"");
+}
+function hasNumber(txt){var m=String(txt||"").match(/\d+/g);return !!m&&m.some(function(n){return +n>0;});}
+
+/* 會報：誰在什麼時候該去找 Boss（key 用來記「這次報過了」） */
+var done={};
+function reportDue(s,p){
+ var day=p.mo+"-"+p.da,on=bossOn(p),bin=bossTimes().in,key=null,mode=null;
+ var t0=(s.times&&s.times.length)?s.times[0]+10:null,today=s.days.indexOf(p.dow)>=0;
+ if(s.id==="morning"&&t0!==null&&today&&p.min>=t0&&p.min<Math.max(bin,t0)+30){key="m"+day;}
+ else if(s.id==="weekly"&&t0!==null&&today&&p.min>=t0&&p.min<Math.max(bin,t0)+30){key="w"+day;}
+ else if(s.id==="tomorrow"&&t0!==null&&today&&p.min>=t0&&p.min<t0+30){key="t"+day;}
+ else if(s.src==="incoming"&&s.days.indexOf(p.dow)>=0){
+  var at=lastMs("incoming");
+  if(at!==null&&nowMs()-at<90*60e3&&hasNumber(resultOf(s))){
+   var run=null;s.times.forEach(function(t){if(t+10<=p.min)run=t;});
+   if(run!==null){var end=Math.max(run+30,run<bin?bin+20:0);if(p.min<end)key="i"+s.id+at;}
+  }
+ }
+ if(!key||done[key])return null;
+ mode=on?"go":"wait";
+ return {key:key,mode:mode};
+}
+
+/* 臨時工：依人數排序，前 3 個專案借會議室，其他的去茶水間 */
+var TEMP_MAX_AGE=2*3600e3;
+function tempPlan(){
+ var r=reports.temps,at=lastMs("temps"),pl={rooms:[],at:at,fresh:false,list:[]};
+ if(!r||at===null||nowMs()-at>TEMP_MAX_AGE||!Array.isArray(r.projects))return pl;
+ pl.fresh=true;
+ var list=r.projects.map(function(q){
+  var nm=(q&&typeof q.name==="string")?q.name.trim().slice(0,24):"";var c=Math.max(0,Math.min(99,Math.floor(Number(q&&q.count)||0)));
+  var ti=(q&&typeof q.title==="string")?q.title.trim().slice(0,40):((q&&Array.isArray(q.sessions)&&typeof q.sessions[0]==="string")?q.sessions[0].slice(0,40):"");
+  return {name:nm||"未命名",title:ti,count:c};
+ }).filter(function(q){return q.count>0;}).sort(function(a,b){return b.count-a.count;});
+ list.forEach(function(q,i){q.where=roomLabel(i);q.room=i;});
+ pl.list=list;pl.rooms=list.slice();
+ return pl;
+}
+var plan=tempPlan();
+
+/* ---------- 走路 ---------- */
+function roomOf(p){
+ if(p.y<180)return p.x>=312?"fun":(p.x>=188?"arch":"sec");
+ if(p.y<212)return "hall1";
+ if(p.y<300)return p.x<36?"corr":"meet";
+ if(p.y<332)return "hall2";
+ return p.x<228?"lounge":(p.x<402?"office":"boss");
+}
+function meetIndex(p){for(var i=0;i<MEET.length;i++){var r=MEET[i];if(p.x>=r.x-4&&p.x<r.x+r.w&&p.y>=r.y-4&&p.y<r.y+r.h)return i;}return 0;}
+function doorX(r){return r.x+r.w/2-4;}
+function secRoute(a,b){
+ var pts=[],la=a.y<90?"top":"bot",lb=b.y<90?"top":"bot";
+ var ya=la==="top"?LANE_TOP:LANE_BOT,yb=lb==="top"?LANE_TOP:LANE_BOT;
+ pts.push({x:a.x,y:ya});
+ if(la!==lb){var mid=(a.x+b.x)/2,gx=GAPS.reduce(function(best,g){return Math.abs(g-mid)<Math.abs(best-mid)?g:best;},GAPS[0]);pts.push({x:gx,y:ya});pts.push({x:gx,y:yb});}
+ pts.push({x:b.x,y:yb});pts.push({x:b.x,y:b.y});
+ return pts;
+}
+function archRoute(a,b){return [{x:a.x,y:ARCH_LANE},{x:b.x,y:ARCH_LANE},{x:b.x,y:b.y}];}
+/* 從某間房走到走廊的路（倒過來就是從走廊走進去） */
+function exitPath(p){
+ var r=roomOf(p);
+ if(r==="sec")return secRoute(p,{x:152,y:164}).concat([{x:152,y:HALL1}]);
+ if(r==="arch")return archRoute(p,{x:244,y:164}).concat([{x:244,y:HALL1}]);
+ if(r==="fun")return [{x:434,y:164},{x:434,y:HALL1}];
+ if(r==="meet"){var m=MEET[meetIndex(p)],dx=doorX(m);return [{x:dx,y:m.y+6},{x:dx,y:HALL1}];}
+ if(r==="lounge")return [{x:128,y:358},{x:128,y:HALL2}];
+ if(r==="office")return [{x:314,y:352},{x:314,y:HALL2}];
+ if(r==="boss")return (p.y<356?[{x:438,y:348},{x:420,y:348}]:[{x:420,y:384}]).concat([{x:420,y:342},{x:420,y:HALL2}]);
+ if(r==="hall1")return [{x:p.x,y:HALL1}];
+ if(r==="hall2")return [{x:p.x,y:HALL2}];
+ return [{x:CORR_X,y:p.y}];
+}
+function route(a,b){
+ if(Math.hypot(a.x-b.x,a.y-b.y)<1)return [];
+ var ra=roomOf(a),rb=roomOf(b);
+ if(ra===rb&&ra!=="meet"){if(ra==="sec")return secRoute(a,b);if(ra==="arch")return archRoute(a,b);return [{x:b.x,y:b.y}];}
+ if(ra==="meet"&&rb==="meet"&&meetIndex(a)===meetIndex(b))return [{x:b.x,y:b.y}];
+ var door={x:298,y:LANE_BOT},door2={x:322,y:LANE_BOT};
+ var sd={x:174,y:LANE_BOT},sd2={x:196,y:LANE_BOT};
+ if(ra==="sec"&&rb==="arch")return secRoute(a,sd).concat([sd2]).concat(archRoute(sd2,b));
+ if(ra==="arch"&&rb==="sec")return archRoute(a,sd2).concat([sd]).concat(secRoute(sd,b).slice(1));
+ if(ra==="arch"&&rb==="fun")return archRoute(a,door).concat([door2,{x:b.x,y:b.y}]);
+ if(ra==="fun"&&rb==="arch")return [door2,door].concat(archRoute(door,b).slice(1));
+ var out=exitPath(a),inn=exitPath(b).reverse(),pts=out.slice();
+ var la=out.length?out[out.length-1]:a,fb=inn.length?inn[0]:b;
+ if(la.y!==fb.y){pts.push({x:CORR_X,y:la.y});pts.push({x:CORR_X,y:fb.y});}
+ return pts.concat(inn).concat([{x:b.x,y:b.y}]);
+}
+
+/* ---------- 角色 ---------- */
+var actors={};
+var HR_SEAT={x:22,y:140};
+function drawHrDesk(){rect(12,150,30,10,"#8B6B4A");rect(12,159,30,1,"#5A3A22");rect(14,151,8,5,"#1A1A1A");rect(15,152,6,3,"#C9DAEA");rect(30,152,8,2,"#FFFFFF");}
+function homeOf(s){if(s.room==="hr")return HR_SEAT;if(s.workAt==="lib")return STAIRS;if(s.workAt==="talk")return DIARY_SPOT;return s.leave?LEAVE_SPOTS[(s.leaveIdx||0)%LEAVE_SPOTS.length]:seatOf((s.room==="arch"?ARCH_DESKS:SEC_DESKS)[s.desk]);}
+function idleList(s){return (s.room==="arch"||s.room==="lib")?IDLE_ARCH.concat(IDLE.slice(5)):IDLE;}
+function freeSpot(list,self){
+ var taken={};Object.keys(actors).forEach(function(k){var a=actors[k];if(a!==self&&a.spot)taken[a.spot.x+","+a.spot.y]=1;});
+ var c=list.filter(function(p){return !taken[p.x+","+p.y]&&!(self.spot&&self.spot.x===p.x&&self.spot.y===p.y);});
+ if(!c.length)c=list.filter(function(p){return !taken[p.x+","+p.y];});
+ return c.length?c[Math.floor(Math.random()*c.length)]:list[0];
+}
+function ensureActor(s){
+ if(actors[s.id])return actors[s.id];
+ var h=homeOf(s);
+ var a={s:s,x:h.x,y:h.y,path:[],spot:null,wait:0,state:null,visible:false,moving:false,repKey:null,talk:0};
+ actors[s.id]=a;return a;
+}
+function goTo(a,target){
+ if(reduce||!a.visible){a.x=target.x;a.y=target.y;a.path=[];return;}
+ a.path=route({x:a.x,y:a.y},target);
+}
+function walk(a,dt){
+ if(a.path.length){
+  var t=a.path[0],dx=t.x-a.x,dy=t.y-a.y,d=Math.hypot(dx,dy),sp=SPEED*dt;
+  if(d<=sp){a.x=t.x;a.y=t.y;a.path.shift();}else{a.x+=dx/d*sp;a.y+=dy/d*sp;}
+  a.moving=true;
+ }else a.moving=false;
+}
+/* 日誌巡房：做事時段拿著文件籃，依序走進每間有臨時工的會議室（2F 以上走樓梯上去）和談心室，收完回資料室歸檔再坐下 */
+var CABINET_SPOT={x:283,y:94};
+function tourStops(){
+ var st=[];plan.rooms.forEach(function(pr,si){if(si<3)st.push({kind:"room",si:si});});
+ if(talkActive())st.push({kind:"talk"});
+ var ups=[];plan.rooms.forEach(function(pr,si){if(si>=3)ups.push(si);});if(ups.length)st.push({kind:"up",list:ups});
+ if(st.length)st.push({kind:"file"});
+ return st;
+}
+function logSpot(si){var r=rectOf(si);return {x:r.x+r.w/2-20,y:r.y+12};}
+function nextStop(a){
+ a.tourIdx++;var st=a.tour&&a.tour[a.tourIdx];a.arrived=false;
+ if(!st){a.tour=null;a.tourText=null;goTo(a,homeOf(a.s));return;}
+ a.dwell=3+Math.random()*2;
+ if(st.kind==="room"){goTo(a,logSpot(st.si));a.tourText="走去"+roomLabel(st.si)+"收資料";}
+ else if(st.kind==="talk"){goTo(a,{x:290,y:350});a.tourText="走去談心室收資料";}
+ else if(st.kind==="up"){goTo(a,STAIRS);a.tourText="上樓收資料";a.upK=0;}
+ else{goTo(a,CABINET_SPOT);a.tourText="回資料室歸檔";a.dwell=2.5;}
+}
+function tourStep(a,dt){
+ var st=a.tour[a.tourIdx];if(!st){a.tour=null;return;}
+ if(st.kind==="up"){
+  if(a.moving)return;
+  if(!a.upstairs){a.upstairs=true;a.upK=0;a.dwell=4;}
+  a.upSi=st.list[a.upK];a.tourText="在"+roomLabel(a.upSi)+"收資料";
+  a.dwell-=dt;if(a.dwell<=0){a.papers++;a.upK++;a.dwell=4;if(a.upK>=st.list.length){a.upstairs=false;a.x=STAIRS.x;a.y=STAIRS.y;nextStop(a);}}
+  return;
+ }
+ if(a.moving)return;
+ if(st.kind==="room")a.tourText="在"+roomLabel(st.si)+"收資料";else if(st.kind==="talk")a.tourText="在談心室收資料";
+ a.dwell-=dt;if(a.dwell<=0){if(st.kind!=="file")a.papers++;else a.papers=0;nextStop(a);}
+}
+function updateActor(a,state,dt,rep){
+ var key=state+(state==="report"||state==="wait"?rep.key:"");
+ if(key!==a.stKey){
+  a.stKey=key;a.state=state;a.repKey=rep?rep.key:null;
+  if(a.upLib){a.upLib=false;a.x=STAIRS.x;a.y=STAIRS.y;a.path=[];}
+  if(a.upstairs){a.upstairs=false;a.x=STAIRS.x;a.y=STAIRS.y;}
+  if(a.upIdle){a.upIdle=false;a.x=STAIRS.x;a.y=STAIRS.y;a.path=[];}a.wantUp=false;a.idleT=0;
+  a.tour=null;a.tourText=null;a.papers=0;
+  var tgt;
+  if(state==="work"&&a.s.id==="daily-log"&&a.visible&&!reduce){var ts=tourStops();if(ts.length){a.tour=ts;a.tourIdx=-1;a.visible=true;nextStop(a);walk(a,dt);return;}}
+  if(state==="work"||state==="leave"||state==="wait"){a.spot=null;tgt=homeOf(a.s);}
+  else if(state==="report"){a.spot=freeSpot(VISIT,a);a.talk=20+Math.random()*20;tgt=a.spot;}
+  else if(state==="idle"){a.spot=freeSpot(idleList(a.s),a);a.wait=6+Math.random()*8;tgt=a.spot;}
+  else {a.spot=freeSpot(FUN,a);a.wait=25+Math.random()*30;tgt=a.spot;}
+  goTo(a,tgt);a.visible=true;
+ }
+ walk(a,dt);
+ if(a.tour){tourStep(a,dt);return;}
+ if(a.state==="idle"&&a.s.room==="lib"){libIdle(a,dt);return;}
+ if(a.moving)return;
+ /* 上 2F 知識庫：走到樓梯就上樓，1F 看不到他 */
+ if(a.state==="work"&&a.s.workAt==="lib"){if(!a.upLib)a.upLib=true;return;}
+ if(a.state==="report"){a.talk-=dt;if(a.talk<=0&&a.repKey)done[a.repKey]=1;return;}
+ if(a.state==="work"&&a.s.src==="incoming"&&hasFax()){
+  if(a.fetching){a.fetchWait-=dt;if(a.fetchWait<=0){a.fetching=false;goTo(a,homeOf(a.s));}return;}
+  if(a.fetchT===undefined)a.fetchT=6+a.s.desk*7;
+  a.fetchT-=dt;if(a.fetchT<=0){a.fetchT=18+Math.random()*12;a.fetching=true;a.fetchWait=2.5;goTo(a,FAX_SPOT);}
+  return;
+ }
+ if(a.fetching){a.fetching=false;}
+ if(a.state==="idle"||a.state==="off"){
+  a.wait-=dt;
+  if(a.wait<=0){
+   if(a.state==="idle"){a.spot=freeSpot(idleList(a.s),a);a.wait=7+Math.random()*9;}
+   else{a.spot=freeSpot(FUN,a);a.wait=25+Math.random()*30;}
+   goTo(a,a.spot);
+  }
+ }
+}
+/* wiki 整理、記憶整理沒事時：每 1～3 分鐘各自重抽一次，約 1/3 機率走樓梯上 2F 知識庫，在書架和抽屜之間慢慢走；其餘時間待在 1 樓 */
+var LIB_UP_P=1/3,LIB_LANE=76,LIB_ENTRY={x:128,y:76},LIB_SPEED=14;
+var LIB_WANDER=[{x:22,y:40},{x:56,y:40},{x:92,y:40},{x:130,y:40},{x:160,y:40},{x:208,y:46},{x:208,y:64},{x:208,y:76},{x:30,y:72},{x:80,y:76}];
+function libIdle(a,dt){
+ a.idleT-=dt;
+ if(a.idleT<=0){
+  a.idleT=60+Math.random()*120;var up=Math.random()<LIB_UP_P;
+  if(up&&!a.wantUp){a.wantUp=true;a.spot=null;goTo(a,STAIRS);}
+  else if(!up&&a.wantUp){a.wantUp=false;
+   if(a.upIdle){a.upIdle=false;a.x=STAIRS.x;a.y=STAIRS.y;a.path=[];}
+   a.spot=freeSpot(idleList(a.s),a);a.wait=7+Math.random()*9;goTo(a,a.spot);}
+ }
+ if(a.wantUp){
+  if(!a.upIdle){if(a.moving||a.path.length)return;a.upIdle=true;a.up={x:LIB_ENTRY.x,y:LIB_ENTRY.y,path:[],wait:1+Math.random()*3,moving:false};return;}
+  libWander(a,dt);return;
+ }
+ if(a.moving)return;
+ a.wait-=dt;if(a.wait<=0){a.spot=freeSpot(idleList(a.s),a);a.wait=7+Math.random()*9;goTo(a,a.spot);}
+}
+function libWander(a,dt){
+ var u=a.up;
+ if(u.path.length){
+  var t=u.path[0],dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy),sp=LIB_SPEED*dt;
+  if(reduce||d<=sp){u.x=t.x;u.y=t.y;u.path.shift();}else{u.x+=dx/d*sp;u.y+=dy/d*sp;}
+  u.moving=u.path.length>0;return;
+ }
+ u.moving=false;u.wait-=dt;
+ if(u.wait<=0){
+  var other=null;STAFF.forEach(function(s){var b=actors[s.id];if(b&&b!==a&&b.upIdle&&b.up)other=b.up.tgt;});
+  var c=LIB_WANDER.filter(function(q){return q!==u.tgt&&q!==other;}),q=c[Math.floor(Math.random()*c.length)];
+  u.tgt=q;u.wait=5+Math.random()*8;
+  u.path=[{x:u.x,y:LIB_LANE},{x:q.x,y:LIB_LANE},{x:q.x,y:q.y}];u.moving=true;
+ }
+}
+function libIdlers(){return STAFF.filter(function(s){var a=actors[s.id];return s.room==="lib"&&a&&a.upIdle&&a.state==="idle";});}
+/* 茶水間：坐在小圓桌的人輪流聊天、喝咖啡、吃零食；站在飲水機前的倒水 */
+function loungeSeat(a){return a.state==="idle"&&!a.moving&&a.spot&&a.spot.seat;}
+function loungeAct(a,frame){
+ if(a.state!=="idle"||a.moving||!a.spot)return null;
+ if(a.spot.pour)return "pour";
+ if(!a.spot.seat)return null;
+ return ["chat","coffee","snack","chat"][(Math.floor(frame/18)+a.s.desk+(a.s.room==="arch"?2:0))%4];
+}
+function playing(a){return a.state==="off"&&!a.moving&&a.spot&&a.spot.act;}
+function atBoss(a){return a.state==="report"&&!a.moving&&a.visible;}
+
+/* Boss：在辦公室、聽會報、去會議室開會、下班回家 */
+var boss={x:BOSS_SEAT.x,y:BOSS_SEAT.y,path:[],visible:false,moving:false,mode:"off",timer:20+Math.random()*20,stay:0,room:-1,next:0,beep:0,seenOff:false};
+function meetSpot(i){var t=tableOf(rectOf(i));return {x:t.x+46,y:t.y-4};}
+function updateBoss(p,dt,pending){
+ var on=bossOn(p);
+ /* 主人陪寫日記的對話在進行：Boss 不論班表都到談心室，跟助理相對坐著聊 */
+ if(talkActive()){
+  if(boss.mode!=="talk"&&boss.mode!=="toTalk"){
+   if(boss.mode==="meetUp"){boss.x=STAIRS.x;boss.y=STAIRS.y;}
+   if(!boss.visible){boss.visible=true;boss.x=ENTRANCE.x;boss.y=ENTRANCE.y;}
+   boss.mode="toTalk";goTo(boss,TALK_R);
+  }
+  walk(boss,dt);if(boss.mode==="toTalk"&&!boss.moving)boss.mode="talk";return;
+ }
+ if(boss.mode==="talk"||boss.mode==="toTalk"){if(on){boss.mode="back";goTo(boss,BOSS_SEAT);}else{boss.mode="leaving";goTo(boss,CLOCK);}}
+ if(!on){
+  if(!boss.visible){boss.mode="off";boss.seenOff=true;return;}
+  if(boss.mode==="meetUp"){boss.x=STAIRS.x;boss.y=STAIRS.y;boss.path=[];boss.mode="leaving";goTo(boss,CLOCK);}
+  if(reduce){boss.visible=false;boss.mode="off";boss.seenOff=true;return;}
+  if(boss.mode!=="leaving"&&boss.mode!=="beepOut"){boss.mode="leaving";goTo(boss,CLOCK);}
+  walk(boss,dt);
+  if(boss.mode==="leaving"&&!boss.moving){boss.mode="beepOut";boss.beep=1.6;}
+  if(boss.mode==="beepOut"){boss.beep-=dt;if(boss.beep<=0){boss.visible=false;boss.mode="off";boss.seenOff=true;}}
+  return;
+ }
+ if(!boss.visible||boss.mode==="leaving"||boss.mode==="beepOut"){
+  boss.visible=true;
+  if(boss.seenOff&&!reduce&&boss.mode==="off"){boss.x=ENTRANCE.x;boss.y=ENTRANCE.y;boss.mode="arrive";goTo(boss,CLOCK);}
+  else if(boss.mode==="off"){boss.x=BOSS_SEAT.x;boss.y=BOSS_SEAT.y;boss.path=[];boss.mode="office";}
+  else {boss.mode="back";goTo(boss,BOSS_SEAT);}
+ }
+ walk(boss,dt);
+ if(boss.mode==="arrive"){if(!boss.moving){boss.mode="beepIn";boss.beep=1.6;}return;}
+ if(boss.mode==="beepIn"){boss.beep-=dt;if(boss.beep<=0){boss.mode="back";goTo(boss,BOSS_SEAT);}return;}
+ if(boss.mode==="meet"){
+  if(!boss.moving){boss.stay-=dt;}
+  if(boss.stay<=0||!plan.rooms[boss.room]){boss.mode="back";goTo(boss,BOSS_SEAT);}
+  return;
+ }
+ /* 去 2 樓以上開會：先走到 1 樓走廊盡頭的樓梯，上樓後 1 樓看不到他 */
+ if(boss.mode==="toStairs"){if(!boss.moving){boss.mode="meetUp";}return;}
+ if(boss.mode==="meetUp"){boss.stay-=dt;if(boss.stay<=0||!plan.rooms[boss.room]){boss.x=STAIRS.x;boss.y=STAIRS.y;boss.path=[];boss.mode="back";goTo(boss,BOSS_SEAT);}return;}
+ if(boss.mode==="back"){if(!boss.moving)boss.mode="office";return;}
+ if(pending){boss.timer=Math.max(boss.timer,15);return;}
+ var nRooms=plan.rooms.length;
+ if(!nRooms){boss.timer=Math.max(boss.timer,20);return;}
+ boss.timer-=dt;
+ if(boss.timer<=0){
+  boss.next=(boss.next+1)%nRooms;
+  boss.room=boss.next;boss.stay=30+Math.random()*30;boss.timer=60+Math.random()*120;
+  if(boss.room<3){boss.mode="meet";goTo(boss,meetSpot(boss.room));}
+  else{boss.mode="toStairs";goTo(boss,STAIRS);}
+ }
+}
+function bossStatus(){
+ if(boss.mode==="off")return "下班（回家了）";
+ if(boss.mode==="talk")return "在談心室跟"+NAMES.a+"聊天（寫日記）";
+ if(boss.mode==="toTalk")return "走去談心室";
+ if(boss.mode==="arrive"||boss.mode==="beepIn")return "剛到，打卡上班";
+ if(boss.mode==="leaving"||boss.mode==="beepOut")return "打卡下班";
+ var who=STAFF.filter(function(s){var a=actors[s.id];return a&&atBoss(a);}).map(function(s){return s.name;});
+ if(who.length&&boss.mode==="office")return "聽"+who.join("、")+"會報";
+ if((boss.mode==="meet"||boss.mode==="meetUp"||boss.mode==="toStairs")&&plan.rooms[boss.room])return ((boss.mode==="toStairs"||boss.moving)?"走去":"在")+roomLabel(boss.room)+" 跟「"+plan.rooms[boss.room].name+"」開會";
+ if(boss.mode==="back")return "走回辦公室";
+ return "在辦公室";
+}
+
+/* ---------- 畫圖 ---------- */
+var cv=document.getElementById("map"),ctx=cv.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(Y(y)),w,h);}
+var SCREEN=["#1865FF","#C34135","#257E3B","#E07A1F","#6A5ACD"];
+function tableOf(r){var tx=r.x+Math.round((r.w-40)/2)-8,ty=r.y+42;return {x:tx,y:ty};}
+var MEET_MAX=11;   /* 3 個座位＋8 個站位 */
+/* 站著旁聽的位置：從散落的候選點裡依專案名固定亂數挑，有前後錯開、靠牆、兩三個聚在一起；避開門、桌子、Boss 座位、白板、名牌 */
+var STAND_POOL=[[6,24],[19,29],[9,41],[24,46],[33,33],[5,57],[19,60],[36,56],
+ [-40,47],[-27,45],[-15,52],[-33,59],[-20,62]];
+function seedOf(str){var h=2166136261;for(var k=0;k<str.length;k++){h^=str.charCodeAt(k);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRand(seed){return function(){seed=(Math.imul(seed^(seed>>>15),2246822507)+0x9e3779b9)>>>0;return seed/4294967296;};}
+var standCache={};
+function standSpots(r,name){
+ var key=r.x+"|"+name;if(standCache[key])return standCache[key];
+ var R1=seededRand(seedOf(name||"x")),pool=STAND_POOL.slice();
+ for(var k=pool.length-1;k>0;k--){var j2=Math.floor(R1()*(k+1));var tmp=pool[k];pool[k]=pool[j2];pool[j2]=tmp;}
+ var out=pool.slice(0,8).map(function(c){var dx=c[0]<0?r.w+c[0]:c[0];
+  return {x:r.x+dx+Math.round(R1()*4-2),y:r.y+c[1]+Math.round(R1()*4-2),pose:["front","front","back","side"][Math.floor(R1()*4)]};});
+ out.sort(function(a,b){return a.y-b.y;});
+ standCache[key]=out;return out;
+}
+/* 4 個座位：上排 2 個、下排 1 個給臨時工，桌尾 1 個留給 Boss */
+function meetSeats(r){var t=tableOf(r);return [{x:t.x+6,y:t.y-14,pose:"front"},{x:t.x+26,y:t.y-14,pose:"front"},{x:t.x+16,y:t.y+8,pose:"back"}];}
+function boardOf(r){return {x:r.x+r.w-62,y:r.y+4,w:54,h:24};}
+function drawBossDesk(){rect(450,358,48,16,"#5A3A22");rect(450,372,48,2,"#3E2716");rect(470,361,14,3,"#FFFFFF");rect(453,360,10,6,"#1A1A1A");rect(454,361,8,4,"#C9DAEA");}
+function drawBg(working,inUse,frame){
+ rect(0,0,W,H,"#5B5A55");
+ function floor(x,y0,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y0,w,h);
+  ctx.fillStyle="rgba(0,0,0,0.035)";for(var yy=y0;yy<y0+h;yy+=8)for(var xx=x+(((yy-y0)/8)%2?8:0);xx<x+w;xx+=16)ctx.fillRect(xx,yy,8,Math.min(8,y0+h-yy));}
+ Object.keys(R).forEach(function(k){var r=R[k];floor(r.x,Y(r.y),r.w,r.h+(k==="corr"?EXTRA:0),r.floor);});
+ MEET.forEach(function(m){floor(m.x,m.y,m.w,m.h,"#F7F7F5");ctx.fillStyle="#D9D4C8";ctx.fillRect(m.x+m.w/2-8,m.y-8,16,8);});
+ DOORS.forEach(function(d){rect(d[0],d[1],d[2],d[3],"#D9D4C8");});
+ drawStairs(528,186);
+ // 大門與打卡機
+ rect(0,186,8,20,"#D9D4C8");
+ var beeping=boss.mode==="beepIn"||boss.mode==="beepOut";
+ rect(20,174,14,10,"#3A3A3A");rect(22,176,10,4,beeping&&(frame%2)?"#3BD16F":"#9FB8A8");rect(25,181,4,2,"#E9E4D8");
+ if(beeping){ctx.fillStyle="rgba(59,209,111,0.35)";ctx.fillRect(16,170,22,18);}
+ // 人資櫃台（打卡機旁）
+ drawHrDesk();rect(15,152,6,3,(frame%2)?"#1865FF":"#4D8BFF");
+ // 秘書室：白板、書櫃、盆栽、印表機、窗
+ rect(60,9,80,5,"#FFFFFF");rect(60,14,80,1,"#A09C8E");rect(66,10,16,1,"#1865FF");rect(90,12,24,1,"#C34135");
+ rect(10,90,8,30,"#8B6B4A");for(var b=0;b<4;b++){rect(11,93+b*7,6,2,["#C34135","#1865FF","#257E3B","#E9C46A"][b]);}
+ if(hasFax())drawFax(frame);
+ rect(172,28,10,8,"#8B6B4A");rect(171,20,12,8,"#3E8E4E");rect(175,17,4,3,"#3E8E4E");
+ rect(100,152,16,10,"#CFCFCF");rect(103,150,10,2,"#FFFFFF");
+ rect(100,8,60,2,"#C9DAEA");
+ // 資料室：書櫃、檔案櫃、書桌
+ for(var sh=0;sh<4;sh++){var bx=196+sh*24;rect(bx,9,22,14,"#7A5A3A");for(var bk=0;bk<5;bk++)rect(bx+2+bk*4,11,3,10,["#C34135","#1865FF","#257E3B","#E9C46A","#A09C8E"][(bk+sh)%5]);}
+ for(var fc=0;fc<3;fc++){rect(292,26+fc*22,14,20,"#9AA0A6");rect(294,30+fc*22,10,2,"#6B7076");rect(294,37+fc*22,10,2,"#6B7076");rect(298,33+fc*22,2,1,"#E9E4D8");}
+ ARCH_DESKS.forEach(function(d,i){rect(d.x,d.y,36,14,"#B08A5E");rect(d.x,d.y+13,36,1,"#8A6A44");
+  if(working["arch"+i]){rect(d.x+12,d.y+2,12,8,"#FFFFFF");rect(d.x+13,d.y+3,10,1,"#A09C8E");rect(d.x+13,d.y+5,8,1,"#A09C8E");rect(d.x+24+(frame%2),d.y+4,2,4,"#1A1A1A");}
+  else{rect(d.x+4,d.y+3,8,6,"#C34135");rect(d.x+24,d.y+4,8,5,"#1865FF");}
+  rect(d.x+14,d.y+20,8,6,"#3A3A3A");});
+ function desk(d,glow){rect(d.x,d.y,36,14,"#C9A77C");rect(d.x,d.y+13,36,1,"#9E7F58");rect(d.x+12,d.y+1,12,8,"#1A1A1A");rect(d.x+13,d.y+2,10,5,glow?((frame%2)?"#1865FF":"#4D8BFF"):"#C9DAEA");rect(d.x+15,d.y+10,6,2,"#E9E4D8");}
+ SEC_DESKS.forEach(function(d,i){desk(d,working["sec"+i]);rect(d.x+14,d.y+20,8,6,"#3A3A3A");});
+ // 娛樂室：地毯
+ rect(340,82,96,62,"rgba(195,65,53,0.08)");
+ // 電動區：電視＋主機
+ rect(328,10,40,11,"#1A1A1A");
+ if(inUse.tv1){for(var q=0;q<5;q++)rect(330+q*7,12,6,7,SCREEN[(frame+q)%SCREEN.length]);}else rect(330,12,36,7,"#3A3F4A");
+ rect(342,22,12,2,"#5B5A55");
+ // 大型機台兩台
+ [[382,"arc1","#C34135"],[402,"arc2","#1865FF"]].forEach(function(c,ix){
+  rect(c[0],9,14,24,c[2]);rect(c[0]+2,11,10,8,inUse[c[1]]?SCREEN[(frame+ix*2)%SCREEN.length]:"#2A2A2A");
+  rect(c[0]+2,22,10,3,"#1A1A1A");rect(c[0]+4,21,1,1,"#FFFFFF");rect(c[0]+8,22,2,1,"#FFE14D");
+ });
+ // 牌桌
+ rect(360,100,44,24,"#7A5A3A");rect(362,102,40,20,"#2E7D4F");
+ if(inUse.cards){
+  var f2=frame%4,ox=(f2===1?-8:f2===3?8:0),oy=(f2===2?4:0);
+  rect(368,106,5,6,"#FFFFFF");rect(390,106,5,6,"#FFFFFF");rect(380,114,5,6,"#FFFFFF");
+  rect(380+ox,108+oy,5,6,"#FFFFFF");rect(381+ox,109+oy,1,1,"#C34135");
+  rect(379,103,7,2,"#E9C46A");
+ }
+ // 沙發電視
+ rect(470,10,72,10,"#1A1A1A");
+ if(inUse.tv2){rect(472,12,68,6,SCREEN[Math.floor(frame/2)%SCREEN.length]);rect(472+((frame*4)%62),14,6,2,"#FFFFFF");}else rect(472,12,68,6,"#3A3F4A");
+ rect(470,70,72,10,"#5B6EA8");rect(470,67,72,4,"#4A5C93");rect(467,67,4,13,"#4A5C93");rect(541,67,4,13,"#4A5C93");
+ // 撞球桌
+ rect(456,110,60,32,"#7A4A2A");rect(459,113,54,26,"#2E7D4F");
+ var bs=inUse.pool?(frame%8):0;
+ rect(470+bs,124,3,3,"#FFFFFF");rect(490,120,3,3,"#C34135");rect(494,128,3,3,"#E9C46A");rect(486-bs/2,131,3,3,"#1865FF");rect(500,124,3,3,"#1A1A1A");
+ rect(459,113,3,3,"#1A1A1A");rect(510,113,3,3,"#1A1A1A");rect(459,136,3,3,"#1A1A1A");rect(510,136,3,3,"#1A1A1A");
+ rect(538,150,10,10,"#8B6B4A");rect(537,142,12,8,"#3E8E4E");
+ // 茶水間：吧台、咖啡機、飲水機、沙發、盆栽
+ rect(32,337,80,9,"#B89A73");rect(38,333,8,8,"#1A1A1A");rect(40,335,3,1,"#C34135");
+ // 咖啡機旁的杯子、零食籃（洋芋片、餅乾）、水果盤；吧台只到 x112，讓出茶水間門口
+ for(var cu=0;cu<3;cu++){rect(50+cu*5,339,3,4,"#FFFFFF");rect(53+cu*5,340,1,2,"#FFFFFF");}
+ rect(70,338,18,6,"#8B6B4A");rect(72,336,4,4,"#E9C46A");rect(77,335,4,5,"#C34135");rect(82,336,4,4,"#E9C46A");
+ rect(94,340,14,3,"#FFFFFF");rect(96,338,3,3,"#C34135");rect(100,338,3,3,"#E07A1F");rect(104,338,2,3,"#3E8E4E");
+ // 兩張小圓桌和椅子（左：員工待命，右：會議室滿的臨時工）
+ [[66,374],[144,374]].forEach(function(tb){var tx=tb[0],ty=tb[1];
+  rect(tx+2,ty,10,1,"#9E7F58");rect(tx,ty+1,14,8,"#C9A77C");rect(tx+2,ty+9,10,1,"#9E7F58");rect(tx+6,ty+10,2,4,"#7A5A3A");
+  rect(tx+3,ty+3,2,2,"#FFFFFF");rect(tx+9,ty+4,3,2,"#E9C46A");});
+ [[69,363],[51,377],[87,377],[69,396],[133,375],[161,375],[147,396]].forEach(function(c){rect(c[0],c[1],6,4,"#5A3A22");});
+ rect(14,350,6,16,"#C9DAEA");rect(13,347,8,4,"#1865FF");
+ rect(168,396,52,10,"#5B6EA8");rect(168,393,52,4,"#4A5C93");
+ rect(212,372,8,10,"#8B6B4A");rect(211,364,10,8,"#3E8E4E");
+ // 零食櫃（茶水間右邊）
+ rect(186,337,34,20,"#8B6B4A");rect(188,339,30,7,"#F6EFE2");rect(188,348,30,7,"#F6EFE2");
+ rect(190,340,4,5,"#E9C46A");rect(195,341,4,4,"#C34135");rect(200,340,5,5,"#1865FF");rect(206,341,4,4,"#E07A1F");rect(211,340,3,5,"#257E3B");
+ rect(190,349,6,5,"#C9A77C");rect(197,350,5,4,"#F4A7B9");rect(203,349,5,5,"#E9C46A");rect(209,350,5,4,"#C34135");
+ // 新辦公室：空桌、空椅子
+ drawTalkRoom(frame);
+ // Boss 辦公室：書櫃、客用沙發、窗、地毯
+ // 收藏展示櫃：上層蜘蛛英雄公仔、樂高城堡；下層遊戲掌機＋底座
+ ctx.save();ctx.translate(146,0); // 展示櫃移到右牆，讓出 Boss 辦公室門口
+ rect(354,338,52,30,"#3E2716");rect(356,340,48,12,"#DCE7F2");rect(356,354,48,12,"#DCE7F2");rect(356,352,48,2,"#5A3A22");
+ rect(360,342,4,3,"#C34135");rect(360,343,1,1,"#FFFFFF");rect(363,343,1,1,"#FFFFFF");rect(359,345,6,3,"#1865FF");rect(361,345,2,3,"#C34135");rect(360,348,1,3,"#1865FF");rect(363,348,1,3,"#1865FF");rect(358,346,1,2,"#C34135");rect(365,346,1,2,"#C34135");
+ rect(372,346,18,5,"#E9C46A");rect(372,342,4,4,"#C34135");rect(386,342,4,4,"#1865FF");rect(377,344,8,2,"#257E3B");rect(380,341,2,3,"#E07A1F");rect(374,347,2,2,"#1A1A1A");
+ rect(394,343,6,8,"#257E3B");rect(395,341,4,2,"#E9C46A");
+ rect(362,362,18,3,"#1A1A1A");rect(364,357,14,6,"#5B5A55");rect(366,358,10,4,"#4D8BFF");rect(362,359,2,3,"#C34135");rect(378,359,2,3,"#1865FF");
+ rect(386,358,14,7,"#2A2A2A");rect(388,359,10,4,"#3A3F4A");
+ ctx.restore();
+ rect(444,337,50,2,"#C9DAEA");
+ rect(446,378,56,22,"rgba(34,48,74,0.08)");
+ rect(384,392,8,10,"#8B6B4A");rect(383,384,10,8,"#3E8E4E");
+ drawBossDesk();
+ drawMeetRooms(viewRooms());
+}
+/* 傳真機：一張一張吐紙，出紙盤的紙堆高度＝這小時進來的訊息量 */
+var faxTagEl=null;
+function hasFax(){return !!reports.inbox;}
+function inboxCount(){var r=reports.inbox;if(!r)return null;var n=parseInt(r.result,10);return isNaN(n)?null:n;}
+function drawFax(frame){
+ var x=FAX.x,y=FAX.y,n=inboxCount()||0;
+ rect(x,y+8,16,14,"#B08A5E");rect(x,y+21,16,1,"#8A6A44");                 // 小桌
+ rect(x+1,y+2,14,9,"#D7D3CA");rect(x+1,y+2,14,2,"#5B5A55");rect(x+3,y+2,10,1,"#1A1A1A"); // 機身、進紙口
+ rect(x+2,y+11,12,3,"#ECE7DC");                                             // 出紙盤
+ var stack=Math.min(6,Math.ceil(n/4));if(stack>0)rect(x+3,y+14-stack,10,stack,"#FFFFFF");
+ for(var k=1;k<stack;k+=2)rect(x+3,y+14-k,10,1,"#E4E4E4");
+ var on=fax.blink>0||(fax.period>0&&fax.t<0.6*fax.period);rect(x+12,y+5,2,2,on?((Math.floor(frame)%2)?"#3BD16F":"#257E3B"):"#6B7076");
+ if(fax.period>0&&fax.t<0.6*fax.period){var pr=fax.t/(0.6*fax.period),h=Math.round(pr*7);rect(x+4,y+2-h,8,h,"#FFFFFF");rect(x+5,y+2-h+1,5,1,"#C9DAEA");}
+ else if(fax.period>0&&fax.t<0.75*fax.period){rect(x+4,y+9,8,3,"#FFFFFF");}
+}
+function tickFax(dt){
+ var n=inboxCount()||0;
+ fax.period=n>0?Math.max(1.5,Math.min(20,40/n)):0;                       // 越多越快，最快 1.5 秒一張
+ if(reduce)fax.period=0;
+ if(fax.period>0){fax.t+=dt;if(fax.t>=fax.period)fax.t=0;}
+ else{fax.blink-=dt;if(fax.blink< -8){fax.blink=0.8;}}                   // 沒有新訊息：偶爾閃一下燈
+}
+function showBao(){
+ var on=talkActive();
+ setPanel(NAMES.a,"off",on?"在談心室":"不在辦公室","是誰",NAMES.o+" 的助理本人；平時在 "+NAMES.o+" 身邊工作，不在地圖上","現在",on?"陪 "+NAMES.o+" 寫日記，跟 Boss 在談心室聊天（對話標題不顯示）":"沒有陪寫日記的對話","怎麼判斷","人資點名時，對話標題有「日記」或「journal」就算陪寫日記；只看標題，不看內容");
+}
+function showLib(){
+ var d=libData(),w=libWorkers().map(function(s){return s.name;});
+ setPanel("知識庫","idle","2F","收藏",d?"wiki "+d.pages+" 頁、參考資料 "+d.refs+" 份（只數數量）":"還沒有資料（人資點名後會出現）","怎麼看","書架上的書＝wiki 頁數（一本一頁，最多畫 "+LIB_BOOK_MAX+" 本）；檔案櫃抽屜＝參考資料份數（一格 "+LIB_PER_DRAWER+" 份，最多 "+LIB_DRAWERS+" 格）","現在",(w.length?w.join("、")+" 在書桌做事":"沒人在書桌；wiki 整理、記憶整理做事時會上來")+((d&&!isNaN(d.at))?"｜資料時間 "+fmtTime(d.at):""));
+}
+function showFax(){
+ var n=inboxCount(),r=reports.inbox,at=r?Date.parse(r.at||""):NaN;
+ setPanel("傳真機","idle","收訊","這小時",n===null?"還沒有資料（人資點名後會出現）":"進來 "+n+" 則 Chat 訊息（收發室每 5 分鐘收一次）","怎麼看","吐紙越快、紙堆越高，代表訊息進來越多；只數數量，不看內容","資料時間",isNaN(at)?"—":fmtTime(at));
+}
+/* 談心室：暖色立燈、牆上小畫、兩張相對的單人沙發、小茶几（兩杯茶、一盒面紙）、地毯 */
+function drawTalkRoom(frame){
+ rect(232,336,166,76,"rgba(255,170,80,0.10)");
+ rect(262,374,104,30,"rgba(195,120,80,0.14)");
+ rect(352,341,26,12,"#8B6B4A");rect(354,343,22,8,"#F4D9A8");rect(356,347,8,4,"#7A8B5C");rect(365,344,6,4,"#E07A1F");
+ rect(246,350,2,30,"#5A3A22");rect(242,346,10,6,"#F7E07A");rect(240,352,14,8,"rgba(247,224,122,0.25)");rect(243,380,8,2,"#5A3A22");
+ [[268,TALK_L],[332,TALK_R]].forEach(function(c){var x=c[0];rect(x,376,16,10,"#B5654A");rect(x,372,16,5,"#9A4F38");rect(x-1,374,2,12,"#9A4F38");rect(x+15,374,2,12,"#9A4F38");});
+ rect(296,376,24,10,"#9E7F58");rect(298,378,20,6,"#C9A77C");
+ rect(300,379,3,3,"#FFFFFF");rect(301,380,1,1,"#B5654A");rect(312,379,3,3,"#FFFFFF");rect(313,380,1,1,"#B5654A");
+ rect(305,378,5,3,"#C9DAEA");rect(306,377,3,1,"#FFFFFF");
+}
+function talkActive(){var r=reports.talk;if(!r)return false;var at=Date.parse(r.at||"");if(isNaN(at)||nowMs()-at>TEMP_MAX_AGE)return false;return (parseInt(r.result,10)||0)>0;}
+function drawStairs(x,y){
+ rect(x,y,22,20,"#B5B1A5");for(var k=0;k<5;k++){rect(x+1,y+1+k*4,20-k*3,3,k%2?"#D9D4C8":"#ECE7DC");}
+ rect(x+20,y,2,20,"#7A776F");rect(x+2,y-1,18,1,"#7A776F");
+}
+/* 會議室：長桌、椅子、小白板；沒人借就關燈 */
+function drawMeetRooms(view){
+ MAPPING=false;
+ view.forEach(function(v){
+  var r=v.r,pr=plan.rooms[v.si],t=tableOf(r),wb=boardOf(r);
+  /* 牆上的小白板：淺陰影、細灰框、底部筆槽三支筆；有人借時右上一張便利貼 */
+  rect(wb.x+1,wb.y+1,wb.w+1,wb.h+1,"rgba(0,0,0,0.10)");
+  rect(wb.x-1,wb.y-1,wb.w+2,wb.h+2,"#B5B9BF");rect(wb.x,wb.y,wb.w,wb.h,"#FFFFFF");
+  rect(wb.x+4,wb.y+wb.h+1,wb.w-8,2,"#9AA0A6");rect(wb.x+7,wb.y+wb.h,4,1,"#C34135");rect(wb.x+13,wb.y+wb.h,4,1,"#1865FF");rect(wb.x+19,wb.y+wb.h,4,1,"#257E3B");
+  if(pr){rect(wb.x+wb.w-6,wb.y+2,5,5,"#F7E07A");rect(wb.x+wb.w-5,wb.y+4,3,1,"#B8902E");}
+  meetSeats(r).forEach(function(s){rect(s.x+1,s.pose==="front"?s.y+4:s.y+8,6,5,"#4A4A4A");});
+  rect(t.x+46,t.y,8,10,"#4A4A4A");
+  rect(t.x,t.y,40,12,"#C9A77C");rect(t.x,t.y+11,40,1,"#9E7F58");
+  if(pr){rect(t.x+6,t.y+3,5,4,"#FFFFFF");rect(t.x+28,t.y+4,5,4,"#FFFFFF");rect(t.x+16,t.y+3,8,5,"#1A1A1A");}
+  else{ctx.fillStyle="rgba(20,20,24,0.55)";ctx.fillRect(r.x,r.y,r.w,r.h);}
+ });
+ MAPPING=true;
+}
+/* 2 樓以上的畫面：上下兩條走道、左邊直走道、2 排×3 間會議室、右上樓梯、上下是休息區 */
+function drawUpper(t){
+ rect(0,0,W,H,"#5B5A55");
+ function fl(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);ctx.fillStyle="rgba(0,0,0,0.035)";for(var yy=y;yy<y+h;yy+=8)for(var xx=x+(((yy-y)/8)%2?8:0);xx<x+w;xx+=16)ctx.fillRect(xx,yy,8,Math.min(8,y+h-yy));}
+ fl(8,8,544,84,"#EEF1F6");fl(8,100,544,24,"#E4E4E4");fl(8,220,544,24,"#E4E4E4");fl(8,124,24,96,"#E4E4E4");fl(8,340,544,72,"#EEF1F6");
+ ctx.fillStyle="#D9D4C8";ctx.fillRect(400,92,40,8);ctx.fillRect(260,332,40,8);
+ if(FLOOR===2)drawLibrary(t||0);
+ UPPER.forEach(function(m){fl(m.x,m.y,m.w,m.h,"#F7F7F5");ctx.fillStyle="#D9D4C8";ctx.fillRect(m.x+m.w/2-8,m.y-8,16,8);});
+ drawStairs(528,102);
+ /* 休息區：窗、盆栽、沙發、飲水機 */
+ rect(280,10,240,2,"#C9DAEA");
+ [[530,60],[20,370],[530,370]].forEach(function(q){rect(q[0],q[1]+8,8,10,"#8B6B4A");rect(q[0]-1,q[1],10,8,"#3E8E4E");});
+ rect(220,370,72,10,"#5B6EA8");rect(220,367,72,4,"#4A5C93");rect(320,366,6,14,"#C9DAEA");rect(319,363,8,4,"#1865FF");
+}
+function libData(){var r=reports.library;if(!r)return null;var n=parseInt(r.result,10),m=parseInt(r.refs,10);if(isNaN(n)&&isNaN(m))return null;return {pages:isNaN(n)?0:n,refs:isNaN(m)?0:m,at:Date.parse(r.at||"")};}
+function libWorkers(){return STAFF.filter(function(s){var a=actors[s.id];return s.workAt==="lib"&&a&&a.upLib;});}
+function drawLibrary(t){
+ var L=LIB,d=libData(),pages=d?d.pages:0,refs=d?d.refs:0,BC=["#C34135","#1865FF","#257E3B","#E9C46A","#6A5ACD","#A0522D","#0E7C86"];
+ ctx.fillStyle="#EFE6D6";ctx.fillRect(L.x,L.y,L.w,L.h);
+ ctx.fillStyle="rgba(0,0,0,0.04)";for(var yy=L.y;yy<L.y+L.h;yy+=6)ctx.fillRect(L.x,yy,L.w,1);   // 木地板
+ ctx.fillStyle="#D9D4C8";ctx.fillRect(120,92,24,8);                                                 // 門
+ rect(96,74,128,14,"rgba(120,70,40,0.12)");                                                         // 地毯
+ /* 書架 5 座×2 層×7 本＝最多 70 本：一本＝一頁 wiki */
+ var nb=Math.min(LIB_BOOK_MAX,pages),k=0;
+ for(var sh=0;sh<5;sh++){var bx=14+sh*32;rect(bx,10,30,28,"#6B4A2B");rect(bx+1,11,28,12,"#3E2716");rect(bx+1,24,28,12,"#3E2716");rect(bx,23,30,1,"#8B6B4A");
+  for(var row=0;row<2;row++)for(var b=0;b<7;b++){if(k<nb){var hgt=9+((sh+b+row)%3===0?-2:0);rect(bx+2+b*4,11+row*13+(11-hgt),3,hgt,BC[(sh*3+b+row)%BC.length]);}k++;}}
+ /* 檔案櫃 2 座×4 格：一格＝10 份參考資料，有資料的抽屜塞著紙 */
+ var nd=Math.min(LIB_DRAWERS,Math.ceil(refs/LIB_PER_DRAWER));
+ for(var c=0;c<2;c++){var cx=222+c*18;rect(cx,40,16,48,"#9AA0A6");rect(cx,87,16,1,"#6B7076");
+  for(var dr=0;dr<4;dr++){var di=c*4+dr,dy=42+dr*11;rect(cx+1,dy,14,10,di<nd?"#B5BBC2":"#8D939A");rect(cx+5,dy+4,6,1,"#4A4F55");
+   if(di<nd){rect(cx+3,dy-1,10,2,"#FFFFFF");rect(cx+4,dy-1,3,1,"#E9C46A");}}}
+ /* 閱讀桌、椅子、檯燈：有人在讀就開燈 */
+ var on=libWorkers().length>0,D=LIB_DESK;
+ rect(D.x,D.y,D.w,D.h,"#B08A5E");rect(D.x,D.y+D.h-1,D.w,1,"#8A6A44");
+ rect(D.x+10,D.y+3,10,7,"#FFFFFF");rect(D.x+11,D.y+4,8,1,"#A09C8E");rect(D.x+44,D.y+3,10,7,"#FFFFFF");rect(D.x+45,D.y+5,8,1,"#A09C8E");
+ rect(D.x+30,D.y+4,8,6,"#C34135");rect(D.x+31,D.y+5,6,4,"#E9C46A");
+ rect(D.x+66,D.y-6,2,9,"#3A3A3A");rect(D.x+62,D.y-9,10,4,on?"#F7E07A":"#C9C2A8");rect(D.x+64,D.y+2,6,2,"#3A3A3A");
+ if(on){ctx.fillStyle="rgba(247,224,122,"+(reduce?0.28:(0.22+0.06*(Math.floor(t*2)%2)))+")";ctx.fillRect(D.x+52,D.y-5,30,22);}
+ LIB_SEATS.forEach(function(s){rect(s.x+1,s.y+8,6,5,"#4A4A4A");});
+ /* 小盆栽、地球儀 */
+ rect(178,40,8,8,"#8B6B4A");rect(177,33,10,7,"#3E8E4E");rect(196,40,10,10,"#4D8BFF");rect(198,42,4,3,"#3E8E4E");rect(200,50,2,4,"#5A3A22");
+}
+function drawLibWorkers(t){
+ var out=[];
+ libWorkers().forEach(function(s){var a=actors[s.id],sp=LIB_SEATS[s.desk%LIB_SEATS.length],p=s.pal;
+  drawPerson(sp.x,sp.y,{hair:p[0],skin:p[1],shirt:p[2],pants:p[3],back:true,seated:true,arms:true,frame:t*3});
+  out.push({s:s,x:sp.x,y:sp.y});});
+ return out;
+}
+function drawPerson(x,y,o){
+ x=Math.round(x);y=Math.round(Y(y));
+ function px(cx,cy,c,w,h){ctx.fillStyle=c;ctx.fillRect(x+cx,y+cy,w||1,h||1);}
+ ctx.fillStyle="rgba(0,0,0,0.12)";ctx.fillRect(x,y+11,8,2);
+ var b=o.bob||0;
+ px(2,b,o.hair,4,1);px(1,1+b,o.hair,6,1);
+ if(o.sideL){px(4,2+b,o.hair,3,3);px(1,2+b,o.skin,3,3);px(2,3+b,"#1A1A1A");px(0,4+b,o.skin);}else if(o.side){px(1,2+b,o.hair,3,3);px(4,2+b,o.skin,3,3);px(5,3+b,"#1A1A1A");px(7,4+b,o.skin);}else if(o.back){px(1,2+b,o.hair,6,3);}else{px(1,2+b,o.hair,1,2);px(6,2+b,o.hair,1,2);px(2,2+b,o.skin,4,3);px(1,4+b,o.skin);px(6,4+b,o.skin);px(2,3+b,"#1A1A1A");px(5,3+b,"#1A1A1A");}
+ px(1,5,o.shirt,6,4);
+ if(o.suit&&!o.back){px(3,5,"#FFFFFF",2,1);px(3,6,"#C34135",2,1);px(3,7,"#C34135",2,1);px(3,8,"#8E2A22",2,1);}
+ if(o.badge){ if(o.back){px(2,5,"#1865FF",4,1);} else {px(2,5,"#1865FF");px(5,5,"#1865FF");px(3,6,"#1865FF",2,1);px(3,7,"#FFFFFF",2,2);px(3,7,"#1865FF",2,1);} }
+ var f=Math.floor(o.frame)%2;
+ if(o.arms){ if(reduce||f===0){px(0,6,o.skin);px(7,6,o.skin);}else{px(0,5,o.skin);px(7,7,o.skin);} }
+ else{px(0,6,o.shirt,1,2);px(7,6,o.shirt,1,2);px(0,8,o.skin);px(7,8,o.skin);}
+ if(o.seated){px(2,9,o.pants,4,1);px(1,10,"#3A3A3A",6,1);}
+ else if(o.walk&&!reduce){ if(f){px(2,9,o.pants,1,3);px(5,9,o.pants,1,2);}else{px(2,9,o.pants,1,2);px(5,9,o.pants,1,3);} }
+ else if(o.lie){px(1,9,o.pants,6,1);}
+ else{px(2,9,o.pants,1,3);px(5,9,o.pants,1,3);}
+}
+function bubble(x,y,frame){
+ rect(x+5,y-8,11,6,"#FFFFFF");rect(x+4,y-7,1,4,"#FFFFFF");rect(x+16,y-7,1,4,"#FFFFFF");rect(x+6,y-2,2,1,"#FFFFFF");
+ ctx.fillStyle="#1A1A1A";var d=reduce?3:(Math.floor(frame*1.5)%3)+1;for(var k=0;k<d;k++)ctx.fillRect(x+7+k*3,Y(y-8)+3,1,1);
+}
+function drawSprite(a,frame){
+ var p=a.s.pal,x=Math.round(a.x),y=Math.round(a.y);
+ var hrAtDesk=a.s.room==="hr"&&!a.moving&&Math.abs(a.x-HR_SEAT.x)<1&&Math.abs(a.y-HR_SEAT.y)<1;
+ var working=a.state==="work"&&!a.moving&&!a.fetching&&!a.tour,waiting=a.state==="wait"&&!a.moving,play=playing(a),rep=atBoss(a);
+ var o={hair:p[0],skin:p[1],shirt:p[2],pants:p[3],frame:frame,
+  back:working||waiting||rep||(play&&a.spot.pose==="back"),arms:working||(play&&a.spot.arms),
+  seated:working||waiting||(play&&(a.spot.obj==="tv1"||a.spot.obj==="tv2"||a.spot.obj==="cards"))||loungeSeat(a),
+  walk:a.moving,lie:a.state==="leave",
+  bob:(play&&a.spot.obj==="tv2"&&!reduce&&Math.floor(frame/2)%2)?1:0};
+ if(hrAtDesk){o.back=false;o.seated=true;}
+ var la=loungeAct(a,frame);
+ if(loungeSeat(a)){o.back=a.spot.pose==="back";if(la==="chat"&&!reduce&&Math.floor(frame/2+a.s.desk)%4===0)o.bob=1;}
+ drawPerson(x,y,o);
+ if(a.tour&&a.papers>=0){var ph=Math.min(5,1+a.papers);rect(x+1,y+7-ph,6,ph+1,"#FFFFFF");for(var pl=1;pl<ph;pl+=2)rect(x+1,y+7-pl,6,1,"#D9D4C8");rect(x,y+7,8,2,"#8B6B4A");}
+ if(la==="coffee"&&!o.back){rect(x+6,y+6,2,3,"#FFFFFF");rect(x+6,y+6,2,1,"#7A4A2A");if(!reduce){var st=Math.floor(frame)%3;rect(x+6,y+4-st,1,1,"#B5B1A5");rect(x+7,y+2-st,1,1,"#CFCBC0");}}
+ if(la==="snack"&&!o.back){var up=(!reduce&&Math.floor(frame)%2)?0:2;rect(x+3,y+5+up,2,2,"#C9A77C");rect(x+3,y+5+up,1,1,"#7A4A2A");}
+ if(la==="pour"){rect(x-3,y+6,2,3,"#FFFFFF");if(!reduce&&Math.floor(frame)%2)rect(x-3,y+3,1,3,"#4D8BFF");}
+ if(hrAtDesk)drawHrDesk();
+ if(play&&a.spot.obj==="cards"&&!o.back){rect(x+3,y+7,2,2,"#FFFFFF");rect(x+4,y+7,1,1,"#C34135");}
+ if(play&&(a.spot.obj==="tv1"||a.spot.obj==="arc1"||a.spot.obj==="arc2"))rect(x+2,y+7,4,1,"#1A1A1A");
+ if(play&&a.spot.cue){var c=a.spot.cue,ext=(!reduce&&Math.floor(frame)%3===0)?3:0;ctx.fillStyle="#C9A77C";
+  if(c>0)ctx.fillRect(x+8,y+7,8+ext,1);else ctx.fillRect(x-8-ext,y+5,8+ext,1);}
+}
+var TEMP_HAIR=["#2A2A2A","#5A3A22","#1A1A1A","#7A5230","#3B2A20","#444"];
+function drawTemps(t,view){
+ MAPPING=false;
+ view.forEach(function(v){
+  var r=v.r,i=v.si,pr=plan.rooms[i];if(!pr)return;
+  var seats=meetSeats(r),n=Math.min(3,pr.count),order=[0,1,2],front=[];
+  /* 座位坐滿的人靠牆站著旁聽：左牆 4 個、右牆 4 個，再多才顯示 +N */
+  var stand=standSpots(r,pr.name+"|"+pr.title+"|"+i),ns=Math.max(0,Math.min(stand.length,pr.count-3)),pick=stand.slice(0,ns).sort(function(a,b){return a.y-b.y;});
+  for(var q2=0;q2<ns;q2++){var sp3=pick[q2],idx2=i*12+6+q2,nd=(!reduce&&Math.floor(t*1.1+idx2*0.6)%4===0)?1:0;
+   drawPerson(sp3.x,sp3.y,{hair:TEMP_HAIR[idx2%TEMP_HAIR.length],skin:"#F0C8A4",shirt:"#E9C46A",pants:"#41454D",badge:sp3.pose!=="side",frame:t*3,bob:nd,back:sp3.pose==="back",side:sp3.pose==="side"});}
+  for(var k=0;k<n;k++){
+   var s=seats[order[k]],idx=i*6+k,nod=(!reduce&&Math.floor(t*1.2+idx*0.7)%4===0)?1:0;
+   drawPerson(s.x,s.y,{hair:TEMP_HAIR[idx%TEMP_HAIR.length],skin:"#F0C8A4",shirt:"#E9C46A",pants:"#41454D",back:s.pose==="back",seated:true,badge:1,frame:t*3,bob:nod});
+   if(s.pose==="front")front.push(s);
+  }
+  var bossHere=((boss.mode==="meet"&&!boss.moving)||boss.mode==="meetUp")&&boss.room===i;
+  var turn=Math.floor(t/1.8+i);
+  if(bossHere&&turn%3===0){var ms=meetSpot(i);bubble(ms.x,ms.y,t);}
+  else if(front.length){var sp=front[turn%front.length];bubble(sp.x,sp.y,t);}
+ });
+ MAPPING=true;
+}
+function drawBossUp(t){
+ if(boss.mode!=="meetUp"||floorOf(boss.room)!==FLOOR)return null;
+ var ms=meetSpot(boss.room);MAPPING=false;
+ drawPerson(ms.x,ms.y,{hair:"#1A1A1A",skin:"#EBC29B",shirt:"#22304A",pants:"#22304A",suit:1,seated:true,frame:t*3});
+ MAPPING=true;return ms;
+}
+/* 助理本人：平時不在地圖上，陪寫日記時坐在談心室 */
+function drawBaobao(t){
+ if(!talkActive())return null;
+ var x=TALK_L.x,y=TALK_L.y,nod=(!reduce&&Math.floor(t*1.2)%4===0)?1:0;
+ drawPerson(x,y,{hair:"#E07A1F",skin:"#F2C9A0",shirt:"#1A1A1A",pants:"#41454D",seated:true,side:true,frame:t*3,bob:nod});
+ ctx.fillStyle="#E07A1F";var yy=Y(y);ctx.fillRect(x+2,yy-1,1,1);ctx.fillRect(x+4,yy-2,1,2);ctx.fillRect(x+6,yy-1,1,1);   // 招牌翹頭毛
+ ctx.fillStyle="#E07A1F";ctx.fillRect(x+2,yy+6,4,2);                                                                    // 胸前橘色標誌
+ return {x:x,y:y};
+}
+function drawBoss(t){
+ if(!boss.visible||boss.mode==="meetUp")return;
+ if(boss.mode==="talk"){
+  var nod=(!reduce&&Math.floor(t*1.1+2)%4===0)?1:0;
+  drawPerson(boss.x,boss.y,{hair:"#1A1A1A",skin:"#EBC29B",shirt:"#22304A",pants:"#22304A",suit:1,seated:true,sideL:true,frame:t*3,bob:nod});
+  if(!reduce&&Math.floor(t/6)%3===2){rect(boss.x-1,boss.y+6,3,3,"#FFFFFF");}   // 偶爾拿一張面紙
+  var turn=Math.floor(t/2)%2;if(turn===0)bubble(boss.x,boss.y,t);else bubble(TALK_L.x,TALK_L.y,t);
+  return;
+ }
+ var atDesk=!boss.moving&&Math.abs(boss.x-BOSS_SEAT.x)<1&&Math.abs(boss.y-BOSS_SEAT.y)<1;
+ var inMeet=boss.mode==="meet"&&!boss.moving;
+ var listening=STAFF.some(function(s){var a=actors[s.id];return a&&atBoss(a);});
+ drawPerson(boss.x,boss.y,{hair:"#1A1A1A",skin:"#EBC29B",shirt:"#22304A",pants:"#22304A",suit:1,seated:atDesk||inMeet,walk:boss.moving,frame:t*3,
+  bob:(listening&&atDesk&&!reduce&&Math.floor(t*1.3)%3===0)?1:0});
+ if(atDesk)drawBossDesk();
+ if(atDesk&&listening&&Math.floor(t/1.8)%3===1)bubble(boss.x,boss.y,t);
+}
+
+/* ---------- 名牌與面板 ---------- */
+var overlay=document.getElementById("overlay"),tags={},selected=null;
+var placedLabels=[];
+function pos(el,x,y,raw){el.style.left=(x/W*100)+"%";el.style.top=((raw?y:Y(y))/H*100)+"%";}
+function posKeep(el,x,y){placedLabels.push([el,x,y]);pos(el,x,y);}
+var libSign=null,libTags={},upLogTag=null,baoTag=null,doors=[],boards=[],meetTags=[],bossTag,beepEl,meetLayer=null,upLayer=null,upBossTag=null,stairsSign=null,upTitle=null,builtFor="";
+function makeLabels(){
+ (function(){var r=R.office,el=document.createElement("div");el.className="room-label door officesign";el.textContent="談心室";posKeep(el,r.x+3,r.y+2);el.style.maxWidth=((r.w-6)/W*100)+"%";overlay.appendChild(el);})();
+ [[R.sec,72,2],[R.arch,4,154],[R.fun,4,152],[R.lounge,4,2],[R.boss,4,62]].forEach(function(e){
+  var el=document.createElement("div");el.className="room-label";el.textContent=e[0].label;posKeep(el,e[0].x+e[1],e[0].y+e[2]);overlay.appendChild(el);
+ });
+ beepEl=document.createElement("div");beepEl.className="beep";beepEl.textContent="嗶！";beepEl.hidden=true;pos(beepEl,27,170);overlay.appendChild(beepEl);
+ var gate=document.createElement("div");gate.className="room-label";gate.textContent="大門";pos(gate,10,193);overlay.appendChild(gate);
+ baoTag=document.createElement("button");baoTag.type="button";baoTag.className="tag baobao";baoTag.textContent=NAMES.a;baoTag.hidden=true;
+ baoTag.addEventListener("mouseenter",showBao);baoTag.addEventListener("mouseleave",showSel);baoTag.addEventListener("click",function(){selected="bao";markSel();showBao();});overlay.appendChild(baoTag);
+ var faxTag=faxTagEl=document.createElement("button");faxTag.type="button";faxTag.className="tag fax";faxTag.textContent="傳真";pos(faxTag,FAX.x+8,FAX.y);
+ faxTag.addEventListener("mouseenter",showFax);faxTag.addEventListener("mouseleave",showSel);faxTag.addEventListener("click",function(){selected="fax";markSel();showFax();});overlay.appendChild(faxTag);
+ stairsSign=document.createElement("button");stairsSign.type="button";stairsSign.className="room-sign stairs";stairsSign.textContent="2F：知識庫";pos(stairsSign,430,186);
+ stairsSign.addEventListener("click",function(){setFloor(2);});overlay.appendChild(stairsSign);
+ upLayer=document.createElement("div");upLayer.className="overlay";upLayer.hidden=true;document.getElementById("mapbox").appendChild(upLayer);
+ upTitle=document.createElement("div");upTitle.className="room-label floortitle";pos(upTitle,284,16,true);upLayer.appendChild(upTitle);
+ libSign=document.createElement("button");libSign.type="button";libSign.className="room-sign stairs";libSign.textContent="知識庫";pos(libSign,LIB.x+4,LIB.y+70,true);
+ libSign.addEventListener("mouseenter",showLib);libSign.addEventListener("mouseleave",showSel);libSign.addEventListener("click",function(){selected="lib";markSel();showLib();});upLayer.appendChild(libSign);
+ var back=document.createElement("button");back.type="button";back.className="room-sign stairs";back.textContent="回 1F";pos(back,486,104,true);back.addEventListener("click",function(){setFloor(1);});upLayer.appendChild(back);
+ upLogTag=document.createElement("button");upLogTag.type="button";upLogTag.className="tag";upLogTag.textContent="日誌";upLogTag.hidden=true;
+ upLogTag.addEventListener("mouseenter",function(){showPanel("daily-log");});upLogTag.addEventListener("mouseleave",showSel);upLogTag.addEventListener("click",function(){select("daily-log");});upLayer.appendChild(upLogTag);
+ upBossTag=document.createElement("button");upBossTag.type="button";upBossTag.className="tag boss";upBossTag.textContent="Boss";upBossTag.hidden=true;
+ upBossTag.addEventListener("mouseenter",showBoss);upBossTag.addEventListener("mouseleave",showSel);
+ upBossTag.addEventListener("click",function(){selected="boss";markSel();showBoss();});upLayer.appendChild(upBossTag);
+ bossTag=document.createElement("button");bossTag.type="button";bossTag.className="tag boss";bossTag.textContent="Boss";bossTag.hidden=true;
+ bossTag.addEventListener("mouseenter",showBoss);bossTag.addEventListener("mouseleave",showSel);
+ bossTag.addEventListener("click",function(){selected="boss";markSel();showBoss();});
+ overlay.appendChild(bossTag);
+}
+function shortName(s){return s.length>10?s.slice(0,9)+"…":s;}
+/* 會議室間數變了就重排：地圖高度、門牌、白板、名牌 */
+function buildMeetLabels(){
+ if(meetLayer)meetLayer.remove();
+ meetLayer=document.createElement("div");meetLayer.className="overlay";(FLOOR===1?overlay:upLayer).appendChild(meetLayer);
+ doors=[];boards=[];meetTags=[];
+ viewRooms().forEach(function(v){
+  var r=v.r,i=v.si;
+  var d=document.createElement("div");d.className="room-label door dark";d.textContent="空";pos(d,r.x+3,r.y+2,true);meetLayer.appendChild(d);doors.push(d);
+  var wb=boardOf(r),bl=document.createElement("div");bl.className="wbname";bl.hidden=true;pos(bl,wb.x+2,wb.y+1.5,true);bl.style.width=((wb.w-10)/W*100)+"%";meetLayer.appendChild(bl);boards.push(bl);
+  var b=document.createElement("button");b.type="button";b.className="tag temp";b.hidden=true;
+  b.addEventListener("mouseenter",function(){showTemp(i);});
+  b.addEventListener("mouseleave",function(){showSel();});
+  b.addEventListener("click",function(){selected="room"+i;markSel();showTemp(i);});
+  pos(b,r.x+r.w/2,r.y+r.h-2,true);meetLayer.appendChild(b);meetTags.push(b);
+ });
+ builtFor=String(FLOOR);
+}
+/* 樓層：1F 是辦公室；2F 以上一層 6 間會議室 */
+function renderFloors(){
+ var bar=document.getElementById("floors"),n=floorCount();
+ if(FLOOR>n)FLOOR=n;
+ if(bar.dataset.n!==String(n)+"|"+FLOOR){bar.dataset.n=String(n)+"|"+FLOOR;bar.textContent="";
+  var lab=document.createElement("span");lab.textContent="樓層";bar.appendChild(lab);
+  for(var f=1;f<=n;f++){(function(f){var b=document.createElement("button");b.type="button";b.className="floorbtn";b.textContent=f+"F";b.setAttribute("aria-pressed",f===FLOOR?"true":"false");b.addEventListener("click",function(){setFloor(f);});bar.appendChild(b);})(f);}
+ }
+ overlay.hidden=FLOOR!==1;upLayer.hidden=FLOOR===1;
+ upTitle.textContent=FLOOR===2?"2F 知識庫＋會議室":FLOOR+"F 會議室";libSign.hidden=FLOOR!==2;
+ if(builtFor!==String(FLOOR))buildMeetLabels();
+}
+function setFloor(f){FLOOR=f;try{window.localStorage.setItem("officeFloor",String(f));}catch(e){}renderFloors();renderMeetings();}
+function renderMeetings(){
+ renderFloors();
+ var up=plan.rooms.length-3;var upN=Math.max(0,Math.min(6,up));stairsSign.textContent="2F：知識庫＋"+upN+" 間會議室";
+ viewRooms().forEach(function(v,k){
+  var i=v.si,pr=plan.rooms[i],d=doors[k],b=meetTags[k],bl=boards[k];
+  var dt=pr?pr.name:"空";if(d.textContent!==dt)d.textContent=dt;d.title=pr?pr.name:"";
+  d.classList.toggle("dark",!pr);
+  bl.hidden=!pr;
+  if(pr){var showTitle=isBoss===true&&pr.title,txt=showTitle?pr.title:pr.name;
+   if(bl.textContent!==txt)bl.textContent=txt;bl.title=showTitle?pr.title:"";}
+  if(!pr){b.hidden=true;return;}
+  b.hidden=false;
+  var lab=pr.count+" 人"+(pr.count>MEET_MAX?"（+"+(pr.count-MEET_MAX)+"）":"");
+  if(b.textContent!==lab)b.textContent=lab;b.setAttribute("aria-label",pr.name+"，"+pr.count+" 位臨時工");
+  b.classList.toggle("sel",selected==="room"+i);
+ });
+}
+function ensureTag(s){
+ if(tags[s.id])return tags[s.id];
+ var b=document.createElement("button");b.type="button";b.className="tag";b.textContent=s.tag;
+ b.setAttribute("aria-label",s.name);
+ b.addEventListener("mouseenter",function(){showPanel(s.id);});
+ b.addEventListener("mouseleave",showSel);
+ b.addEventListener("click",function(){select(s.id);});
+ overlay.appendChild(b);tags[s.id]=b;return b;
+}
+var STATE_TXT={work:"做事中",idle:"在班・待命",off:"下班・在娛樂室",leave:"休假中",stale:"可能停了",wait:"在位子上等 Boss",report:"跟 Boss 會報"};
+function effState(s){return stateOf(s,viewParts());}
+function liveState(s){var a=actors[s.id];return (a&&a.state)?a.state:effState(s);}
+function stateText(s,st,stale){
+ if(stale)return STATE_TXT.stale;
+ var a=actors[s.id];
+ if(st==="work"&&a&&a.tourText)return a.tourText;
+ if(st==="work"&&a&&a.s.id==="daily-log"&&!a.tour&&a.stKey==="work"&&a.moving)return "回資料室歸檔";
+ if(st==="report"&&a&&a.moving)return "走去找 Boss";
+ if(st==="idle"&&s.room==="lib"&&a&&a.wantUp)return a.upIdle?"沒事・在 2F 知識庫走走":"沒事・走去 2F 知識庫";
+ if(st==="work"&&s.workAt==="lib")return (a&&a.upLib)?"做事中・在 2F 知識庫":"走去 2F 知識庫";
+ if(st==="off"&&a&&a.state==="off"&&a.spot&&a.spot.act)return "下班・"+a.spot.act;
+ return STATE_TXT[st]||"";
+}
+function setPanel(name,pillCls,pillTxt,k1,v1,k2,v2,k3,v3,clone){
+ document.getElementById("pClone").hidden=!clone;
+ document.getElementById("pName").textContent=name;
+ var pill=document.getElementById("pState");pill.hidden=false;pill.className="pill "+pillCls;pill.textContent=pillTxt;
+ document.getElementById("pDutyK").textContent=k1;document.getElementById("pDuty").textContent=v1;
+ document.getElementById("pShiftK").textContent=k2;document.getElementById("pShift").textContent=v2;
+ document.getElementById("pLastK").textContent=k3;document.getElementById("pLast").textContent=v3;
+}
+function showPanel(id){
+ var s=BYID[id];if(!s)return;
+ var st=liveState(s),stale=isStale(s);
+ setPanel(s.name,stale?"stale":st,stateText(s,st,stale),"負責",s.duty,"班表",s.shift,"最後回報",fmtReport(s)+(stale?"（超過兩次該回報的時間沒來）":""),s.src==="incoming");
+}
+function bossShift(){var t=bossTimes();return "每天 "+hm(BOSS_IN)+"～"+hm(BOSS_OUT)+(t.punchIn?"｜今天 "+hm(t.in)+" 打卡上班"+(t.punchOut?"、"+hm(t.out)+" 打卡下班":""):"｜今天還沒打卡");}
+function showBoss(){setPanel("Boss","boss",boss.mode==="off"?"下班":"上班中","現在",bossStatus(),"班表",bossShift(),"會報","早安、每週回顧、明天清單，和有交辦或會議的信件／Chat／行事曆會來報告");}
+function showTemp(i){
+ var pr=plan.rooms[i];if(!pr)return;
+ var ttl=isBoss===true?(pr.title||"未命名對話"):"（對話標題只有 Boss 看得到）";
+ setPanel(pr.name,"temp",roomLabel(i)+" 開會中","對話",ttl,"人數","這小時 "+pr.count+" 人：1 場對話"+(pr.count>1?"＋派出的 agent "+(pr.count-1)+" 個":"")+(pr.count>MEET_MAX?"（畫面最多畫 "+MEET_MAX+" 人）":""),"資料時間",plan.at?fmtTime(plan.at):"—");
+}
+function showSel(){if(!selected)return;if(selected.indexOf("pet:")===0){showPet(selected.slice(4));return;}/* PETS 掛點 */if(selected==="fax"){showFax();return;}if(selected==="lib"){showLib();return;}if(selected==="bao"){showBao();return;}if(selected==="boss")showBoss();else if(selected.indexOf("room")===0){var i=+selected.slice(4);if(plan.rooms[i])showTemp(i);}else showPanel(selected);}
+function markSel(){Object.keys(tags).forEach(function(k){tags[k].classList.toggle("sel",k===selected);});
+ var vr=viewRooms();meetTags.forEach(function(b,k){b.classList.toggle("sel",!!vr[k]&&selected==="room"+vr[k].si);});
+ bossTag.classList.toggle("sel",selected==="boss");
+ document.querySelectorAll(".card,.clonerow").forEach(function(c){if(c.dataset.id)c.classList.toggle("sel",c.dataset.id===selected);});}
+function select(id){selected=id;markSel();showPanel(id);}
+
+var rosterEl=document.getElementById("roster");
+function card(id,name,pillCls,pillTxt,meta,last,extra){
+ var c=document.createElement("button");c.type="button";c.className="card"+(extra||"")+(selected===id?" sel":"");c.dataset.id=id;
+ var top=document.createElement("div");top.className="top";
+ var b=document.createElement("b");b.textContent=name;
+ var pl=document.createElement("span");pl.className="pill "+pillCls;pl.textContent=pillTxt;
+ top.appendChild(b);top.appendChild(pl);
+ var m=document.createElement("div");m.className="meta";m.textContent=meta;
+ var l=document.createElement("div");l.className="last";l.textContent=last;
+ c.appendChild(top);c.appendChild(m);c.appendChild(l);return c;
+}
+function cloneCard(list){
+ var s0=list[0],stale=isStale(s0);
+ var c=document.createElement("div");c.className="card clone"+(stale?" is-stale":"");
+ var top=document.createElement("div");top.className="top";
+ var b=document.createElement("b");b.textContent="訊息（3 個分身）";
+ var pl=document.createElement("span");pl.className="pill "+(stale?"stale":"idle");pl.textContent=stale?STATE_TXT.stale:"同一個排程";
+ top.appendChild(b);top.appendChild(pl);c.appendChild(top);
+ var m=document.createElement("div");m.className="meta";m.textContent="整理 Gmail、Google Chat、行事曆草稿｜"+s0.shift;c.appendChild(m);
+ list.forEach(function(s){
+  var st=liveState(s);
+  var r=document.createElement("button");r.type="button";r.className="clonerow"+(selected===s.id?" sel":"");r.dataset.id=s.id;
+  var n=document.createElement("span");n.className="cn";n.textContent=s.part;
+  var v=document.createElement("span");v.className="cv";v.textContent=stateText(s,st,isStale(s))+"｜"+fmtReport(s);
+  r.appendChild(n);r.appendChild(v);r.addEventListener("click",function(){select(s.id);});c.appendChild(r);
+ });
+ return c;
+}
+function renderRoster(){
+ rosterEl.textContent="";
+ function head(t){var h=document.createElement("div");h.className="group";h.style.gridColumn="1/-1";h.textContent=t;rosterEl.appendChild(h);}
+ head("Boss");
+ var bc=card("boss","Boss","boss",boss.mode==="off"?"下班":"上班中",bossShift(),"現在："+bossStatus()," is-boss");
+ bc.addEventListener("click",function(){selected="boss";markSel();showBoss();});rosterEl.appendChild(bc);
+ head(NAMES.a+"（助理）");
+ var tb=talkActive(),bc2=card("bao",NAMES.a,tb?"idle":"off",tb?"在談心室":"不在辦公室",NAMES.o+" 的助理本人；陪寫日記時會在談心室跟 Boss 聊",tb?"現在：陪 "+NAMES.o+" 寫日記":"現在：沒有陪寫日記的對話","");
+ bc2.addEventListener("click",function(){selected="bao";markSel();showBao();});rosterEl.appendChild(bc2);
+ STAFF.filter(function(s){return s.room==="hr";}).forEach(function(s){head("人資");var st=liveState(s),stale=isStale(s);
+  var c=card(s.id,s.name,stale?"stale":st,stateText(s,st,stale),s.duty+"｜"+s.shift,"最後回報："+fmtReport(s),stale?" is-stale":"");
+  c.addEventListener("click",function(){select(s.id);});rosterEl.appendChild(c);});
+ [["秘書室",STAFF.filter(function(s){return s.room==="sec";})],["資料室",STAFF.filter(function(s){return s.room==="arch";})],["2F 知識庫（做事時上樓）",STAFF.filter(function(s){return s.room==="lib";})],["休假中",STAFF.filter(function(s){return s.leave;})]].forEach(function(g){
+  head(g[0]);
+  var clones=g[1].filter(function(s){return s.src==="incoming";});
+  g[1].forEach(function(s){
+   if(s.src==="incoming"){if(s===clones[0])rosterEl.appendChild(cloneCard(clones));return;}
+   var st=liveState(s),stale=isStale(s);
+   var c=card(s.id,s.name,stale?"stale":st,stateText(s,st,stale),s.duty+"｜"+s.shift,"最後回報："+fmtReport(s),stale?" is-stale":"");
+   c.addEventListener("click",function(){select(s.id);});rosterEl.appendChild(c);
+  });
+ });
+}
+var tempsEl=document.getElementById("temps"),tempsAt=document.getElementById("tempsAt");
+function renderTempList(){
+ tempsEl.textContent="";
+ var base="臨時工＝這小時的對話和派出的 agent，一場對話一間會議室。";
+ if(!plan.fresh||!plan.list.length){
+  tempsAt.textContent=base+(plan.at&&!plan.fresh?"上次資料 "+fmtTime(plan.at)+"，超過 2 小時，當作都離開了。":"");
+  var p=document.createElement("p");p.className="empty";p.textContent="這小時沒有臨時工。";tempsEl.appendChild(p);return;
+ }
+ tempsAt.textContent=base+"資料時間 "+fmtTime(plan.at)+"。";
+ plan.list.forEach(function(pr){
+  var row=document.createElement("div");row.className="row";
+  var b=document.createElement("b");b.textContent=pr.name+(isBoss===true&&pr.title?"｜"+pr.title:"");
+  var n=document.createElement("span");n.className="n";n.textContent=pr.count+" 人";
+  var w=document.createElement("span");w.className="where";w.textContent=pr.where;
+  row.appendChild(b);row.appendChild(n);row.appendChild(w);tempsEl.appendChild(row);
+ });
+}
+function refreshPlan(){plan=tempPlan();renderMeetings();renderTempList();}
+
+/* ---------- 主迴圈 ---------- */
+var last=performance.now(),acc=0,rosterTick=0;
+function loop(t){
+ try{step(t);}catch(err){if(window.console)console.error(err);}
+ requestAnimationFrame(loop);
+}
+function step(t){
+ var dt=Math.max(0,Math.min(0.1,(t-last)/1000));last=t;acc+=dt;
+ var p=viewParts(),frame=reduce?0:Math.floor(acc*3);
+ var working={},inUse={},bossFree=bossOn(p)&&(boss.mode==="office"||boss.mode==="off"),pending=false;
+ STAFF.forEach(function(s){
+  var a=ensureActor(s),st=stateOf(s,p),rep=null;
+  if(st!=="work"&&st!=="leave"){
+   rep=reportDue(s,p);
+   if(rep){pending=true;
+    if(rep.mode==="go"&&(bossFree||a.state==="report"))st="report";else st="wait";}
+  }
+  if(!petMopStep(a,st,dt))updateActor(a,st,dt,rep);   /* PETS 掛點：拖地時暫時接管閒著的員工，其他時候照原本 updateActor */
+  if(st==="work"&&!a.moving&&!a.fetching&&!s.workAt&&!a.tour)working[s.room+s.desk]=1;
+  if(playing(a))inUse[a.spot.obj]=1;
+ });
+ updateBoss(p,dt,pending);
+ tickFax(dt);
+ updatePets(dt);   /* PETS 掛點 */
+ if(FLOOR!==1){
+  drawUpper(acc);drawMeetRooms(viewRooms());drawTemps(acc,viewRooms());
+  var lw=FLOOR===2?drawLibWorkers(acc):[],lwIds={};
+  lw.forEach(function(w){var s=w.s,tg=libTags[s.id];lwIds[s.id]=1;
+   if(!tg){tg=document.createElement("button");tg.type="button";tg.className="tag work";tg.textContent=s.tag;tg.setAttribute("aria-label",s.name);
+    tg.addEventListener("mouseenter",function(){showPanel(s.id);});tg.addEventListener("mouseleave",showSel);tg.addEventListener("click",function(){select(s.id);});upLayer.appendChild(tg);libTags[s.id]=tg;}
+   tg.hidden=false;tg.className="tag work"+(selected===s.id?" sel":"");pos(tg,w.x+4,w.y-1,true);});
+  if(FLOOR===2)libIdlers().forEach(function(s){var a=actors[s.id],u=a.up,p=s.pal;MAPPING=false;
+   drawPerson(u.x,u.y,{hair:p[0],skin:p[1],shirt:p[2],pants:p[3],walk:u.moving,back:!u.moving&&u.y<50,frame:acc*3});MAPPING=true;
+   lw.push({s:s,x:u.x,y:u.y,idle:true});lwIds[s.id]=1;var tg=libTags[s.id];
+   if(!tg){tg=document.createElement("button");tg.type="button";tg.textContent=s.tag;tg.setAttribute("aria-label",s.name);
+    tg.addEventListener("mouseenter",function(){showPanel(s.id);});tg.addEventListener("mouseleave",showSel);tg.addEventListener("click",function(){select(s.id);});upLayer.appendChild(tg);libTags[s.id]=tg;}
+   tg.hidden=false;tg.className="tag"+(selected===s.id?" sel":"");pos(tg,u.x+4,u.y-1,true);});
+  Object.keys(libTags).forEach(function(k){if(!lwIds[k])libTags[k].hidden=true;});
+  var bu=drawBossUp(acc);
+  var la2=actors["daily-log"];
+  if(la2&&la2.upstairs&&la2.upSi!==undefined&&floorOf(la2.upSi)===FLOOR){var lsp=logSpot(la2.upSi);MAPPING=false;var lp=la2.s.pal;
+   drawPerson(lsp.x,lsp.y,{hair:lp[0],skin:lp[1],shirt:lp[2],pants:lp[3],frame:acc*3});var ph2=Math.min(5,1+la2.papers);rect(lsp.x+1,lsp.y+7-ph2,6,ph2+1,"#FFFFFF");rect(lsp.x,lsp.y+7,8,2,"#8B6B4A");MAPPING=true;
+   upLogTag.hidden=false;pos(upLogTag,lsp.x+4,lsp.y-1,true);}else upLogTag.hidden=true;
+  if(bu){upBossTag.hidden=false;pos(upBossTag,bu.x+4,bu.y-1,true);}else upBossTag.hidden=true;
+  rosterTick+=dt;if(rosterTick>3){rosterTick=0;refreshPlan();renderRoster();showSel();}
+  return;
+ }
+ upBossTag.hidden=true;
+ drawBg(working,inUse,frame);
+ drawTemps(acc,viewRooms());
+ drawPets(acc);   /* PETS 掛點：畫在員工下面 */
+ STAFF.forEach(function(s){var a=actors[s.id];if(a&&(a.upLib||a.upIdle)&&tags[s.id])tags[s.id].hidden=true;});
+ var vis=STAFF.map(function(s){return actors[s.id];}).filter(function(a){return a.visible&&!a.upstairs&&!a.upLib&&!a.upIdle;}).sort(function(a,b){return a.y-b.y;});
+ vis.forEach(function(a){drawSprite(a,acc*3);if(atBoss(a)&&Math.floor(acc/1.8)%3!==1)bubble(a.x,a.y,acc);});
+ var chatters=vis.filter(function(a){return loungeAct(a,acc*3)==="chat"&&a.spot.pose!=="back";});
+ if(chatters.length){var who=chatters[Math.floor(acc/1.6)%chatters.length];bubble(who.x,who.y,acc);}
+ drawBaobao(acc);
+ drawBoss(acc);
+ /* 名牌避讓：兩個名牌疊在一起時，後面那個往上移一格 */
+ var sc=overlay.clientWidth/W||1,placed=[];
+ beepEl.hidden=!(boss.mode==="beepIn"||boss.mode==="beepOut");
+ if(talkActive()){baoTag.hidden=false;var bbw=(baoTag.offsetWidth||30)/sc,bbh=(baoTag.offsetHeight||14)/sc;pos(baoTag,TALK_L.x+4,TALK_L.y-1);placed.push({cx:TALK_L.x+4,by:TALK_L.y-1,w:bbw,h:bbh});}else baoTag.hidden=true;
+ if(boss.visible&&boss.mode!=="meetUp"){bossTag.hidden=false;var bw=(bossTag.offsetWidth||30)/sc,bh=(bossTag.offsetHeight||14)/sc;pos(bossTag,boss.x+4,boss.y-1);placed.push({cx:boss.x+4,by:boss.y-1,w:bw,h:bh});}else bossTag.hidden=true;
+ STAFF.forEach(function(s){var a=actors[s.id];if(a&&a.upstairs&&tags[s.id])tags[s.id].hidden=true;});
+ vis.slice().reverse().forEach(function(a){
+  var s=a.s,tg=ensureTag(s);
+  tg.hidden=false;
+  var stale=isStale(s);
+  var cls="tag"+(stale?" stale":(a.state==="work"?" work":(a.state==="leave"?" leave":(a.state==="off"?" off":""))))+(selected===s.id?" sel":"");
+  if(tg.className!==cls)tg.className=cls;
+  var label=s.tag+(a.state==="leave"?" zZ":"");if(tg.textContent!==label)tg.textContent=label;
+  var w=(tg.offsetWidth||20)/sc,h=(tg.offsetHeight||12)/sc,cx=a.x+4,by=a.y-1,guard=0;
+  if(playing(a)&&a.spot.below)by=a.y+13+h; /* 背對螢幕的人，名牌放腳下，才看得到螢幕在動 */
+  while(guard++<6&&placed.some(function(q){return Math.abs(q.cx-cx)<(q.w+w)/2&&by>q.by-q.h-0.5&&by-h<q.by+0.5;})){by-=h+0.5;}
+  placed.push({cx:cx,by:by,w:w,h:h});
+  pos(tg,cx,by);
+ });
+ rosterTick+=dt;if(rosterTick>3){rosterTick=0;refreshPlan();renderRoster();showSel();}
+}
+
+/* 點地圖選人 */
+cv.addEventListener("click",function(e){
+ var r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*H,best=null,bd=1e9;
+ if(FLOOR===1&&hasFax()&&lx>=FAX.x-2&&lx<=FAX.x+18&&ly>=FAX.y-6&&ly<=FAX.y+24){selected="fax";markSel();showFax();return;}
+ var sy=FLOOR===1?186:102;if(lx>=524&&lx<=552&&ly>=sy-4&&ly<=sy+24){setFloor(FLOOR===1?2:1);return;}
+ if(FLOOR===2&&lx>=LIB.x&&lx<LIB.x+LIB.w&&ly>=LIB.y&&ly<LIB.y+LIB.h){var hit=null;libWorkers().forEach(function(s){var sp=LIB_SEATS[s.desk%LIB_SEATS.length];if(Math.hypot(lx-(sp.x+4),ly-(sp.y+6))<10)hit=s.id;});libIdlers().forEach(function(s){var u=actors[s.id].up;if(Math.hypot(lx-(u.x+4),ly-(u.y+6))<10)hit=s.id;});if(hit){select(hit);return;}selected="lib";markSel();showLib();return;}
+ if(FLOOR!==1){viewRooms().forEach(function(v){var m=v.r;if(plan.rooms[v.si]&&lx>=m.x&&lx<m.x+m.w&&ly>=m.y&&ly<m.y+m.h){selected="room"+v.si;markSel();showTemp(v.si);}});return;}
+ Object.keys(actors).forEach(function(k){var a=actors[k];if(!a.visible||a.upLib||a.upIdle)return;var d=Math.hypot(lx-(a.x+4),ly-(Y(a.y)+6));if(d<bd){bd=d;best=k;}});
+ var ph=petHit(lx,ly);if(ph&&ph.d<bd&&!(boss.visible&&Math.hypot(lx-(boss.x+4),ly-(Y(boss.y)+6))<ph.d)){selectPet(ph.id);return;}   /* PETS 掛點 */
+ if(boss.visible){var db=Math.hypot(lx-(boss.x+4),ly-(Y(boss.y)+6));if(db<bd&&db<12){selected="boss";markSel();showBoss();return;}}
+ if(best&&bd<12){select(best);return;}
+ viewRooms().forEach(function(v){var m=v.r;if(plan.rooms[v.si]&&lx>=m.x&&lx<m.x+m.w&&ly>=m.y&&ly<m.y+m.h){selected="room"+v.si;markSel();showTemp(v.si);}});
+});
+
+/* 時鐘與時間快轉 */
+var rng=document.getElementById("simRange"),simVal=document.getElementById("simVal");
+function tickClock(){
+ var p=viewParts();
+ document.getElementById("clk").textContent=hm(p.min)+(simMin===null?":"+pad(p.sec):"");
+ document.getElementById("clkSub").textContent=(simMin===null?"{{TZ_LABEL}}時間":"快轉預覽")+" · 週"+DAYN[p.dow];
+ if(simMin===null)rng.value=p.min;
+}
+rng.addEventListener("input",function(){simMin=+rng.value;simVal.textContent=hm(simMin);tickClock();renderRoster();showSel();});
+document.getElementById("simNow").addEventListener("click",function(){simMin=null;simVal.textContent="現在";tickClock();renderRoster();showSel();});
+setInterval(tickClock,1000);
+var modeBtns=[].slice.call(document.querySelectorAll(".mode"));
+function paintMode(){modeBtns.forEach(function(b){b.setAttribute("aria-checked",b.dataset.mode===MODE?"true":"false");});STATE_TXT.idle=MODE==="company"?"在班・待命":"上班中";}
+modeBtns.forEach(function(b){b.addEventListener("click",function(){MODE=b.dataset.mode;try{window.localStorage.setItem("officeMode",MODE);}catch(e){}paintMode();renderRoster();showSel();});});
+paintMode();
+
+/* ---------- 資料：人資點名程式每 30 秒把點名結果寫成 csv 放在助理資料夾；這頁用本機工具 read_note 每 30 秒讀一次 ----------
+   只在 Claude 桌面 App 打開、頁面在畫面上時讀得到；只有這頁的擁有者能用本機工具。Boss 打卡照舊存頁面資料庫（checkins、reports/boss）。 */
+var note=document.getElementById("dbNote");
+var CSV_PATH="{{CSV_PATH}}",HOST="{{MCP_HOST}}",READ_TOOL="read_note",READ_MS=30000;
+var meta={interval_sec:30},csvReports={},bossReport=null,mcpRef=null,readTimer=null,reading=false,lastTry=0,lastOk=0,readStopped=false;
+var checkins={},userRef=null,myId=null;
+var liveNote=document.getElementById("liveNote"),liveBtn=document.getElementById("liveBtn");
+function refreshProfiles(){}
+function parseCsvLine(line){
+ var out=[],cur="",q=false;
+ for(var i=0;i<line.length;i++){var c=line[i];
+  if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+  else if(c==='"')q=true;else if(c===","){out.push(cur);cur="";}else cur+=c;}
+ out.push(cur);return out;
+}
+/* 拆成一列一列（引號裡的換行不拆） */
+function csvLines(text){var out=[],cur="",q=false;for(var i=0;i<text.length;i++){var c=text[i];if(c==='"')q=!q;if(c==="\n"&&!q){out.push(cur);cur="";}else cur+=c;}out.push(cur);return out;}
+function parseCsv(text){
+ var lines=csvLines(String(text||"").replace(/\r/g,""));
+ if(lines[0]&&lines[0].indexOf("=====")===0)lines=lines.slice(1);
+ lines=lines.filter(function(l){return l.trim()!=="";});
+ if(!lines.length)return null;
+ var head=parseCsvLine(lines[0]);if(head[0]!=="kind")return null;
+ return lines.slice(1).map(function(l){var c=parseCsvLine(l),o={};head.forEach(function(h,i){o[h]=c[i]===undefined?"":c[i];});return o;});
+}
+function applyCsv(rows){
+ var m={},rep={},staffRows=[],projects=[],temps=null;
+ rows.forEach(function(r){
+  if(r.kind==="meta")m[r.id]=r.value;
+  else if(r.kind==="staff"){staffRows.push(r);if(r.at){var o={name:r.name,at:r.at};["result","result_mail","result_chat","result_calendar"].forEach(function(k){if(r[k])o[k]=r[k];});rep[r.id]=o;}}
+  else if(r.kind==="temps")temps={at:r.at,projects:projects};
+  else if(r.kind==="session"){var n=parseInt(r.count,10);if(r.name&&n>0)projects.push({name:r.name,count:n,title:r.title});}
+  else if(r.kind==="talk")rep.talk={at:r.at,result:r.count};
+  else if(r.kind==="inbox")rep.inbox={name:r.name,at:r.at,result:r.count};
+  else if(r.kind==="library")rep.library={name:r.name,at:r.at,result:r.count,refs:r.value};
+ });
+ if(temps)rep.temps=temps;
+ meta={assistant:(m.assistant||"助理").slice(0,20),owner:(m.owner||"主人").slice(0,20),generated_at:m.generated_at||"",interval_sec:parseInt(m.interval_sec,10)||30};
+ var ci=parseInt(m.company_in,10),co=parseInt(m.company_out,10);if(ci>=0&&co>ci&&co<=1440){CO_IN=BOSS_IN=ci;CO_OUT=BOSS_OUT=co;}
+ NAMES.a=meta.assistant;NAMES.o=meta.owner;
+ csvReports=rep;applyStaff(buildStaff(staffRows));mergeReports();renderTexts();
+}
+function mergeReports(){var r={};Object.keys(csvReports).forEach(function(k){r[k]=csvReports[k];});if(bossReport)r.boss=bossReport;reports=r;refreshPlan();renderRoster();showSel();}
+function clearData(){csvReports={};applyStaff([]);mergeReports();}
+/* 讀不到的原因（照錯誤碼分） */
+var WHY={
+ nomcp:"這個畫面不能用本機工具：請在 Claude 桌面 App 打開這頁（手機、瀏覽器讀不到）",
+ not_granted:"這個畫面不能用本機工具：請在 Claude 桌面 App 打開這頁（手機、瀏覽器讀不到）",
+ capability_disabled:"這個畫面不能用本機工具：請在 Claude 桌面 App 打開這頁",
+ capability_removed:"這個畫面不能用本機工具：請在 Claude 桌面 App 打開這頁",
+ server_not_connected:"沒接上本機的「{{MCP_NAME}}」擴充：要在 Claude 桌面 App 打開，擴充要開著（只有這頁的擁有者讀得到）",
+ server_not_found:"找不到本機的「{{MCP_NAME}}」擴充",
+ selection_required:"有兩個同名的本機擴充，要先在 App 選一個",
+ approval_required:"要先允許這頁讀本機點名資料（按下面的按鈕）",
+ consent_required:"要先允許這頁讀本機點名資料（按下面的按鈕）",
+ not_in_manifest:"這頁沒被允許用本機工具：到頁面的權限選單把「{{MCP_NAME}}」打開",
+ blocked_by_policy:"管理政策不允許這頁用本機工具",
+ oldext:"本機擴充還沒升級：只在你剛點過頁面時讀得到，升級到新版擴充後才會自己每 30 秒讀",
+ cancelled:"你在 App 的確認視窗按了取消，30 秒後再試",
+ hidden:"頁面不在畫面上，暫停讀取；回到畫面就會再讀",
+ server_unavailable:"本機擴充暫時沒回應，30 秒後再試",
+ nofile:"讀不到點名檔（人資點名程式可能還沒跑、或路徑不對）",
+ badcsv:"點名檔格式不對（不是人資點名程式寫的 csv）",
+ upstream_error:"讀取失敗，30 秒後再試"};
+var DENY=["not_granted","capability_disabled","capability_removed","server_not_connected","server_not_found","selection_required","approval_required","consent_required","not_in_manifest","blocked_by_policy","nomcp"];
+var STOP=["not_granted","capability_disabled","capability_removed","not_in_manifest","blocked_by_policy","nomcp","bad_request","transform_error","user_changed"];
+function setLive(bad,txt){liveNote.className="live"+(bad?" bad":"");liveNote.textContent=txt;}
+function liveFail(code){
+ var deny=DENY.indexOf(code)>=0,why=WHY[code]||("讀取失敗（"+code+"）");
+ if(deny)clearData();
+ setLive(true,"點名資料讀不到："+why+"。"+((!deny&&lastOk)?"先顯示 "+hm(tpParts(lastOk).min)+" 讀到的資料。":"")+"（檔案："+CSV_PATH+"）");
+ liveBtn.hidden=!(code==="approval_required"||code==="consent_required"||code==="oldext"||code==="cancelled");
+}
+function freshNote(){
+ var g=Date.parse(meta.generated_at||""),lim=(3*(meta.interval_sec||30)+60)*1000;
+ if(isNaN(g))return "";
+ return Date.now()-g>lim?"；但人資點名 "+fmtTime(g)+" 之後就沒更新（定時執行可能停了）":"";
+}
+function liveOk(){
+ var d=tpParts(lastOk),g=Date.parse(meta.generated_at||"");
+ setLive(!!freshNote(),"點名資料：本機 csv，"+hm(d.min)+":"+pad(d.sec)+" 讀到（點名時間 "+(isNaN(g)?"—":hm(tpParts(g).min)+":"+pad(tpParts(g).sec))+"），頁面在畫面上時每 30 秒讀一次"+freshNote()+"。");
+ liveBtn.hidden=true;
+}
+function textOf(res){
+ if(res&&Array.isArray(res.content)){for(var i=0;i<res.content.length;i++){var b=res.content[i];if(b&&b.type==="text"&&typeof b.text==="string")return b.text;}}
+ if(res&&typeof res.payload==="string")return res.payload;
+ return "";
+}
+function scheduleRead(ms){clearTimeout(readTimer);if(readStopped)return;readTimer=setTimeout(function(){readCsv(false);},ms==null?READ_MS:ms);}
+function readCsv(manual){
+ if(!mcpRef||reading)return;
+ if(!manual&&document.hidden){setLive(true,"點名資料："+WHY.hidden+"。");return;}
+ reading=true;lastTry=Date.now();
+ mcpRef.callTool(HOST,READ_TOOL,{path:CSV_PATH},{cache:false}).then(function(res){
+  reading=false;readStopped=false;
+  var rows=parseCsv(textOf(res));
+  if(!rows||!rows.length){liveFail("badcsv");scheduleRead();return;}
+  lastOk=Date.now();applyCsv(rows);liveOk();scheduleRead();
+ },function(e){
+  reading=false;
+  var code=(e&&e.code)||"upstream_error",msg=String((e&&e.message)||"");
+  if(code==="server_unavailable"&&/hidden/i.test(msg)){setLive(true,"點名資料："+WHY.hidden+"。");if(!document.hidden)scheduleRead();return;}
+  if(code==="cancelled"&&/right after you act/i.test(msg))code="oldext";
+  if(code==="tool_error")code="nofile";
+  liveFail(code);
+  if(STOP.indexOf(code)>=0||code==="approval_required"||code==="consent_required"){readStopped=true;clearTimeout(readTimer);return;}
+  scheduleRead();
+ });
+}
+liveBtn.addEventListener("click",function(){readStopped=false;clearTimeout(readTimer);readCsv(true);});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&mcpRef&&!readStopped&&!reading&&Date.now()-lastTry>5000){clearTimeout(readTimer);readCsv(false);}});
+function startLive(){
+ var c=window.claude;
+ if(!c||typeof c.use!=="function"){liveFail("nomcp");return;}
+ c.use("mcp").then(function(m){
+  if(!m){liveFail("nomcp");return;}
+  mcpRef=m;readCsv(false);
+ }).catch(function(){liveFail("nomcp");});
+}
+/* 標題、助理名、頁尾規則：照 csv 的助理名、主人名、員工寫 */
+function renderTexts(){
+ var a=NAMES.a,o=NAMES.o;
+ document.getElementById("hTitle").textContent=a+"辦公室";
+ [].forEach.call(document.querySelectorAll(".ownerName"),function(e){e.textContent=o;});
+ if(baoTag)baoTag.textContent=a;
+ if(faxTagEl)faxTagEl.hidden=!hasFax();
+ document.getElementById("rulesText").textContent=rulesText();
+}
+function byRole(r){for(var i=0;i<STAFF.length;i++)if(STAFF[i].role===r&&!STAFF[i].leave)return STAFF[i];return null;}
+function rulesText(){
+ var a=NAMES.a,o=NAMES.o,co=hm(CO_IN)+"～"+hm(CO_OUT),early=[],late=[],partly=[];
+ STAFF.forEach(function(s){
+  if(s.leave||s.every||(s.src&&s.id!=="incoming-mail")||!s.times.length)return;
+  var nm=s.src?"訊息":s.name,out=s.times.filter(function(t){return t<CO_IN||t>=CO_OUT;});
+  if(!out.length)return;
+  if(out.length<s.times.length){partly.push(nm);return;}
+  (s.times[0]<CO_IN?early:late).push(nm+" "+s.shift.replace(/^每天 /,"每天 ")+(s.times[0]<CO_IN?" 提早到":" 加班回來做"));
+ });
+ var ex=early.concat(late),rep=[],m=byRole("morning"),w=byRole("weekly"),tm=byRole("tomorrow"),inc=STAFF.some(function(s){return s.src&&!s.leave;});
+ if(m)rep.push(m.name+"在 Boss 到班後報告");
+ if(w)rep.push(w.name+"在"+(w.days.length===1?"週"+DAYN[w.days[0]]:"當天")+" Boss 到班後報告");
+ if(tm&&tm.times.length)rep.push(tm.name+" "+hm(tm.times[0])+" 跑完報告");
+ if(inc)rep.push("信件／Chat／行事曆回報裡有交辦或建了會議才報告");
+ var arch=STAFF.filter(function(s){return s.room==="arch"&&!s.leave;}).map(function(s){return s.name;});
+ var lib=STAFF.filter(function(s){return s.room==="lib"&&!s.leave;}).map(function(s){return s.name;});
+ var lv=STAFF.filter(function(s){return s.leave;}).map(function(s){return s.name;});
+ var dl=byRole("daily-log"),di=byRole("diary");
+ var t="班表依{{TZ_LABEL}}時間。上班模式有兩種：「固定班表」（預設）＝所有員工跟 Boss 同班 "+co+" 在辦公室，沒事坐位子、走動或去茶水間，輪到自己的排程觸發（觸發後約 10 分鐘）才坐下打字，"+hm(CO_OUT)+" 後去娛樂室"+
+  (ex.length?"；班表外的工作照實際時間（"+ex.join("，")+"）":"")+(partly.length?"；"+partly.join("、")+"在班表外的那幾次也照實際時間做":"")+
+  "。「實際排程」＝員工的上班時段是當天第一次觸發前 30 分鐘到最後一次觸發後 40 分鐘，其他時間在娛樂室。兩種模式「可能停了」的判斷都一樣。"+
+  "Boss 每天 "+co+"；有打卡就照打卡時間，有上班卡沒下班卡就 "+hm(BOSS_OUT)+" 下班。下班的員工在娛樂室玩，每隔一陣子換一樣；Boss 下班回家。"+
+  (rep.length?"會報："+rep.join("、")+"；Boss 不在就在位子上等。":"")+
+  (lv.length?"停用的排程（"+lv.join("、")+"）顯示「休假」，在茶水間躺沙發。":"")+
+  "臨時工一場對話借一間會議室（人數＝對話本身＋它派出、60 分鐘內有動靜的 agent），依人數排序，1 樓 3 間，第 4 場起上 2 樓（一層 6 間，再多就 3 樓），從 1 樓走廊盡頭的樓梯或地圖上方的樓層鈕切換；2 樓左上角固定是知識庫：書架上的書＝wiki 頁數（一本一頁，最多 70 本），檔案櫃塞紙的抽屜＝參考資料份數（一格 10 份，最多 8 格），只數數量、不讀內容；"+
+  (lib.length?lib.join("、")+"做事時走樓梯上 2F 知識庫書桌做，沒事時約 1/3 的時間會上 2F 知識庫在書架和抽屜之間走走（每 1～3 分鐘各自重新決定），其餘時間待在 1 樓；":"")+
+  (arch.length?"資料室只留"+arch.join("和")+"；":"")+
+  "門牌寫專案名，白板上的對話標題只有 Boss 看得到；Boss 輪流去每一間開會，去樓上時 1 樓看不到他；資料超過 2 小時沒更新就當作都離開了。"+
+  o+" 陪寫日記的對話（標題有「日記」或「journal」）不進會議室，改成 Boss 和"+a+"在談心室相對聊天，不顯示標題；Boss 這時不論班表都會來，聊完回家或回辦公室。"+
+  (di?di.name+" "+di.shift+" 到談心室寫。":"")+
+  (dl&&dl.times.length?dl.name+"每小時 :"+pad(dl.times[0]%60)+" 做事時，會拿文件籃巡過每間有臨時工的會議室（含樓上）和談心室收資料，再回資料室歸檔。":"")+
+  (hasFax()?"秘書室的傳真機吐紙快慢和紙堆高度＝過去 60 分鐘進來的 Chat 訊息數（只數數量）；沒有收 Chat 資料就不放傳真機。":"沒有收 Chat 資料，所以秘書室不放傳真機。")+
+  "最後回報由人資每 "+(meta.interval_sec||30)+" 秒點名（電腦定時執行）寫成一份 csv 放在助理資料夾，這頁在 Claude 桌面 App 打開、頁面在畫面上時每 30 秒用本機工具讀一次；讀不到時地圖下方小字寫原因。最後回報超過兩個該到的時間點沒來，名牌標紅「可能停了」。";
+ return t;
+}
+(function(){var q=document.getElementById("qrSection"),img=q&&q.querySelector("img");if(q&&(!img||!img.getAttribute("src")||img.getAttribute("src").indexOf("{{")===0))q.hidden=true;})();
+
+var dbRef=null,isBoss=null,wantPunch=(location.hash==="#checkin"),punchBtn=document.getElementById("punchBtn"),punchMsg=document.getElementById("punchMsg"),punching=false;
+function pmsg(t){punchMsg.textContent=t;}
+function tryAutoPunch(){
+ if(!wantPunch||isBoss===null)return;
+ if(!dbRef&&myId)return;
+ wantPunch=false;punch();
+}
+function punch(){
+ if(punching)return;
+ if(!dbRef){pmsg("讀不到資料庫，現在沒辦法打卡。");return;}
+ if(!myId||!userRef){pmsg("認不出你是誰（要登入 claude.ai），現在沒辦法打卡。");return;}
+ punching=true;pmsg("打卡中…");
+ var ref=dbRef.doc("checkins/"+myId),next,same,now=Date.now();
+ ref.get().then(function(snap){
+  var cur=(snap.exists&&snap.data())||{},i=Date.parse(cur.in||""),o=Date.parse(cur.out||"");
+  same=!isNaN(i)&&dayKey(i)===dayKey(now);
+  var lastP=Math.max(same?i:0,(!isNaN(o)&&same)?o:0);
+  if(same&&now-lastP<60e3){punching=false;pmsg("剛剛打過卡了（"+hm(tpParts(lastP).min)+"），一分鐘內不重複打。");return;}
+  next=same?{in:cur.in,out:isoTP(now)}:{in:isoTP(now),out:null};
+  return userRef.me().then(function(me){
+   next.name=String((me&&me.name)||cur.name||"").slice(0,40);next.owner=!!isBoss;
+   return ref.set(next);
+  }).then(function(){
+   /* 擁有者（Boss）同步 reports/boss，讓 Boss 動畫照舊 */
+   if(isBoss)return dbRef.doc("reports/boss").set({in:next.in,out:next.out});
+  }).then(function(){punching=false;pmsg((same?"下班打卡 ":"上班打卡 ")+hm(tpParts(now).min)+"，完成。");});
+ }).catch(function(){punching=false;pmsg("打卡沒成功：你在這頁可能沒有打卡權限（要被加成可參與的成員）。");});
+}
+punchBtn.addEventListener("click",punch);
+window.addEventListener("hashchange",function(){if(location.hash==="#checkin"){wantPunch=true;tryAutoPunch();}});
+function startUser(){
+ var c=window.claude;
+ if(!c||typeof c.use!=="function"){isBoss=false;tryAutoPunch();return;}
+ c.use("user").then(function(u){
+  if(!u){isBoss=false;tryAutoPunch();return;}
+  userRef=u;
+  return Promise.all([u.isOwner(),u.id()]).then(function(v){isBoss=!!v[0];myId=v[1]||null;punchBtn.hidden=!myId;punchBtn.textContent=isBoss?"Boss 打卡":"打卡";refreshProfiles();tryAutoPunch();});
+ }).catch(function(){isBoss=false;tryAutoPunch();});
+}
+function startDb(){
+ var c=window.claude;
+ if(!c||typeof c.use!=="function"){note.textContent="這個畫面讀不到打卡資料，Boss 先照固定班表上下班。";return;}
+ c.use("db").then(function(db){
+  if(!db){note.textContent="這個畫面讀不到打卡資料（要登入 claude.ai 才看得到）。";isBoss=false;tryAutoPunch();return;}
+  dbRef=db;tryAutoPunch();
+  note.textContent="打卡資料讀取中…";
+  var timer=setTimeout(function(){note.textContent="打卡資料還沒連上，等一下會自動更新。";},10000);
+  db.doc("reports/boss").onSnapshot(function(snap){
+   if(!snap.metadata.fromCache){clearTimeout(timer);note.textContent="";}
+   var d=snap.exists?snap.data():null;bossReport=d?{in:d.in||null,out:d.out||null}:null;mergeReports();
+  },function(){clearTimeout(timer);note.textContent="讀不到打卡資料，Boss 先照固定班表上下班。";});
+  db.collection("checkins").onSnapshot(function(snap){
+   var next={};snap.docs.forEach(function(d){if(d.exists){var x=d.data()||{};next[d.id]={in:x.in||null,out:x.out||null,name:typeof x.name==="string"?x.name:""};}});
+   checkins=next;refreshProfiles();
+  },function(){});
+ }).catch(function(){note.textContent="讀不到打卡資料。";});
+}
+
+/* ===== PETS 寵物 開始 =====
+   2 隻馬爾濟斯、3 隻貓。這一段可以整段原封搬到別份辦公室頁；外面另外只有幾個「PETS 掛點」（CSS 一段、工具列一個 div、step() 三處、點地圖一行、showSel 一行、applyStaff 一處），搜尋「PETS 掛點」就找得到。
+   - 只在 1F 出現；下班時段也留在辦公室。
+   - 走路沿用員工的 route()（照房間、門、走道走，不穿牆）；不進會議室，不改員工、Boss、會議室的任何狀態。
+   - 畫在員工下面；名牌是疊在地圖上的 HTML，寵物永遠擋不到名牌。寵物自己沒有名牌，點牠才在右邊名片顯示名字。
+   - 偶爾在沙發、地毯睡覺（zZ）；Boss 在 1F 時偶爾跟在 Boss 旁邊；貓偶爾坐上桌子、櫃子。
+   - 看的人可以勾選要哪幾隻、或按「隨機」挑 1～5 隻；選擇記在這台裝置的 localStorage（officePets），讀寫都包 try/catch。
+   - prefers-reduced-motion 開著時不走路，改成靜止擺放。
+   - 上廁所（每隻約每 5～10 分鐘一次）：貓去茶水間角落的貓砂盆，蹲幾秒、撥兩下砂，不留東西；狗大多去 Boss 辦公室角落的尿布墊（墊子出現一小塊黃色，慢慢淡掉），
+     約兩成「失手」在原地留一小灘尿或一坨便便（地上最多 3 個）。意外放 60～120 秒後，找一位當下閒著的員工拿拖把來清（暫時接管，清完走回原位、還給原本的邏輯）；
+     那位員工改成做事、會報、下班時就放下拖把交還，換下一位閒著的人。沒有閒著的人就繼續等。減少動態模式不上廁所、不產生意外。
+   用到的外部名稱：reduce、boss、route、roomOf、Y、ctx、rect、FLOOR、selected、markSel、setPanel、fmtTime、STAFF、actors、goTo、walk。
+   寵物名單 PETS（名字、品種、個性、毛色）放在 <script> 開頭，方便使用者自己改；這一段直接用它。 */
+/* 位置都用左上角（寵物約 10×8 邏輯像素，員工 8×13）；只放在 1F 走得到的地方，避開會議室 */
+var PET_WANDER=[{x:40,y:76},{x:110,y:76},{x:150,y:138},{x:60,y:140},{x:232,y:160},{x:270,y:100},{x:360,y:150},{x:446,y:92},{x:512,y:150},{x:500,y:94},
+ {x:100,y:194},{x:300,y:194},{x:470,y:198},{x:200,y:314},{x:380,y:314},{x:120,y:352},{x:104,y:398},{x:252,y:398},{x:372,y:398},{x:428,y:366},{x:512,y:380}];
+var PET_SLEEP=[{x:471,y:66,where:"娛樂室的沙發上"},{x:532,y:66,where:"娛樂室的沙發上"},{x:424,y:132,where:"娛樂室的地毯上"},{x:340,y:394,where:"談心室的地毯上"},{x:492,y:390,where:"Boss 辦公室的地毯上"}];
+var PET_PERCH=[{x:293,y:18,where:"資料室的檔案櫃上"},{x:103,y:142,where:"秘書室的印表機上"},{x:486,y:350,where:"Boss 的桌上"},{x:500,y:120,where:"撞球桌上"},{x:9,y:82,where:"秘書室的書櫃上"}];
+/* 減少動態時的固定擺放（一隻一個位置） */
+var PET_STILL={hero:{x:428,y:366,goal:"linger"},didi:{x:471,y:66,goal:"sleep",where:"娛樂室的沙發上"},orange:{x:293,y:18,goal:"perch",where:"資料室的檔案櫃上"},kuro:{x:340,y:394,goal:"sleep",where:"談心室的地毯上"},calico:{x:103,y:142,goal:"perch",where:"秘書室的印表機上"}};
+var PET_ROOM={sec:"秘書室",arch:"資料室",fun:"娛樂室",hall1:"走廊",corr:"走道",meet:"會議室",hall2:"走廊",lounge:"茶水間",office:"談心室",boss:"Boss 辦公室"};
+var PET_BOSS_OK=["office","back","arrive","beepIn"];   /* Boss 在 1F 辦公室或走回辦公室時才跟；去開會、上樓、談心、下班就不跟 */
+var PET_SPEED=22,PET_KEY="officePets",petOn={},pets={};
+/* 上廁所：貓砂盆（茶水間左下角）、尿布墊（Boss 辦公室右下角）；時間單位都是秒 */
+var PET_POTTY=[300,600],PET_OOPS=0.2,PET_CLEAN=[60,120],PET_ACC_MAX=3,PET_PAD_FADE=45;
+var PET_LITTER={x:12,y:399},PET_LITTER_SPOT={x:14,y:397,where:"貓砂盆"},PET_PAD={x:528,y:397},PET_PAD_SPOT={x:532,y:396,where:"尿布墊"};
+var petPad={wet:0},petAcc=[],petAccN=0;
+function petRnd(r){return r[0]+Math.random()*(r[1]-r[0]);}
+function petById(id){for(var i=0;i<PETS.length;i++)if(PETS[i].id===id)return PETS[i];return null;}
+function petLoad(){
+ var on=null;try{var v=JSON.parse(window.localStorage.getItem(PET_KEY)||"null");if(Array.isArray(v))on=v;}catch(e){}
+ PETS.forEach(function(p){petOn[p.id]=on?on.indexOf(p.id)>=0:true;});
+}
+function petSave(){try{window.localStorage.setItem(PET_KEY,JSON.stringify(PETS.filter(function(p){return petOn[p.id];}).map(function(p){return p.id;})));}catch(e){}}
+function petTaken(list,self){
+ var t={};Object.keys(pets).forEach(function(k){var s=pets[k];if(s!==self&&s.spot)t[s.spot.x+","+s.spot.y]=1;});
+ var c=list.filter(function(q){return !t[q.x+","+q.y]&&!(self&&self.spot===q);});
+ return c.length?c[Math.floor(Math.random()*c.length)]:null;
+}
+function petSpawn(p){
+ var still=PET_STILL[p.id];
+ if(reduce&&still){pets[p.id]={x:still.x,y:still.y,path:[],goal:still.goal,spot:still,t:0,re:0,dir:1,moving:false};return;}
+ var q=petTaken(PET_WANDER,null)||PET_WANDER[0];
+ pets[p.id]={x:q.x,y:q.y,path:[],goal:"linger",spot:q,t:2+Math.random()*5,re:0,dir:Math.random()<0.5?1:-1,moving:false,potty:PET_POTTY[0]*0.3+Math.random()*PET_POTTY[1]};
+}
+function petGo(st,tg){st.path=route({x:st.x,y:st.y},tg);if(!st.path.length){st.x=tg.x;st.y=tg.y;}}
+function petWalk(st,dt){
+ if(!st.path.length){st.moving=false;return;}
+ var t=st.path[0],dx=t.x-st.x,dy=t.y-st.y,d=Math.hypot(dx,dy),sp=PET_SPEED*dt;
+ if(Math.abs(dx)>0.3)st.dir=dx>0?1:-1;
+ if(d<=sp){st.x=t.x;st.y=t.y;st.path.shift();}else{st.x+=dx/d*sp;st.y+=dy/d*sp;}
+ st.moving=st.path.length>0;
+}
+function petBossOk(){return boss.visible&&PET_BOSS_OK.indexOf(boss.mode)>=0;}
+function petBossSpot(p){var k=PETS.indexOf(p);return {x:Math.max(12,Math.min(538,Math.round(boss.x+(k%2?-11:11)))),y:Math.round(boss.y+6)};}
+function petPick(p,st,noFollow){
+ var r=Math.random(),dog=p.kind==="dog",q=null,nf=Object.keys(pets).filter(function(k){return pets[k].goal==="follow";}).length;
+ if(!noFollow&&petBossOk()&&nf<2&&r<(dog?0.3:0.08)){st.goal="follow";st.spot=null;st.t=25+Math.random()*35;st.re=0;return;}
+ if(r<0.42)q=petTaken(PET_SLEEP,st);
+ if(q){st.goal="sleep";st.spot=q;st.t=30+Math.random()*40;petGo(st,q);return;}
+ if(!dog&&r<0.65)q=petTaken(PET_PERCH,st);
+ if(q){st.goal="perch";st.spot=q;st.t=15+Math.random()*25;petGo(st,q);return;}
+ q=petTaken(PET_WANDER,st)||PET_WANDER[0];st.goal="linger";st.spot=q;st.t=3+Math.random()*6;petGo(st,q);
+}
+var PET_POTTY_GOAL={litter:1,pad:1,oops:1};
+function petUsing(spot,self){return Object.keys(pets).some(function(k){return pets[k]!==self&&pets[k].spot===spot;});}
+function petStartPotty(p,st){
+ st.potty=petRnd(PET_POTTY);
+ if(p.kind==="cat"){
+  if(petUsing(PET_LITTER_SPOT,st)){st.potty=20;return;}
+  st.goal="litter";st.spot=PET_LITTER_SPOT;st.pp="squat";st.t=3+Math.random()*2;petGo(st,PET_LITTER_SPOT);return;
+ }
+ var r=roomOf({x:st.x,y:st.y});
+ var nearPad=Math.hypot(st.x-PET_PAD_SPOT.x,st.y-PET_PAD_SPOT.y)<24;   /* 就在墊子旁邊就乖乖用墊子 */
+ if(!nearPad&&Math.random()<PET_OOPS&&petAcc.length<PET_ACC_MAX&&r!=="meet"&&(st.goal==="linger"||st.goal==="follow")){
+  st.goal="oops";st.spot=null;st.path=[];st.moving=false;st.pp="squat";st.t=2.5+Math.random();st.mess=Math.random()<0.5?"pee":"poop";return;
+ }
+ if(petUsing(PET_PAD_SPOT,st)){st.potty=20;return;}
+ st.goal="pad";st.spot=PET_PAD_SPOT;st.pp="squat";st.t=2.5+Math.random();petGo(st,PET_PAD_SPOT);
+}
+function petPottyStep(p,st,dt){
+ st.t-=dt;if(st.t>0)return;
+ if(st.pp==="squat"&&st.goal==="litter"){st.pp="scratch";st.t=1.6;return;}
+ if(st.pp==="squat"&&st.goal==="pad")petPad.wet=1;
+ if(st.pp==="squat"&&st.goal==="oops"&&petAcc.length<PET_ACC_MAX)
+  petAcc.push({id:"acc"+(++petAccN),kind:st.mess,x:Math.round(st.x+(st.dir>0?-3:3)),y:Math.round(st.y),pet:p.id,at:Date.now(),age:0,wait:petRnd(PET_CLEAN),cleaner:null});
+ st.pp=null;petPick(p,st,true);
+}
+/* 找一位當下閒著的員工（不在做事、會報、等 Boss、樓上、休假、人資）；挑離得最近的 */
+function petFindIdle(acc){
+ var best=null,bd=1e9;
+ STAFF.forEach(function(s){var a=actors[s.id];
+  if(!a||a.mop||!a.visible||a.state!=="idle"||a.tour||a.upLib||a.upIdle||a.wantUp||a.upstairs||a.fetching||s.leave||s.every||s.room==="hr"||s.room==="lib")return;
+  var d=Math.hypot(a.x-acc.x,a.y-acc.y);if(d<bd){bd=d;best=a;}});
+ return best;
+}
+/* 拖地：step() 每格先問這裡；回 true＝這格由寵物區塊接管（不跑 updateActor），回 false＝照原本邏輯。
+   員工狀態一離開「閒著」（輪到做事、要會報、下班）就放下拖把，清掉 stKey 讓 updateActor 從他現在的位置重新安排。 */
+function petMopStep(a,st,dt){
+ var m=a.mop;if(!m)return false;
+ if(st!=="idle"||(m.ph!=="back"&&petAcc.indexOf(m.acc)<0)){
+  if(m.acc.cleaner===a)m.acc.cleaner=null;
+  if(m.spot)a.spot=m.spot;a.mop=null;a.stKey=null;return false;
+ }
+ if(m.ph==="start"){m.spot=a.spot;a.spot=null;m.ph="go";goTo(a,{x:Math.max(12,m.acc.x-7),y:m.acc.y-5});}
+ walk(a,dt);
+ if(a.moving)return true;
+ if(m.ph==="go"){m.ph="mop";m.t=3+Math.random()*1.5;return true;}
+ if(m.ph==="mop"){m.t-=dt;if(m.t<=0){var i=petAcc.indexOf(m.acc);if(i>=0)petAcc.splice(i,1);m.ph="back";goTo(a,m.spot||{x:a.x,y:a.y});}return true;}
+ a.spot=m.spot;a.wait=3+Math.random()*4;a.mop=null;return true;
+}
+function updatePets(dt){
+ if(reduce)return;
+ petPad.wet=Math.max(0,petPad.wet-dt/PET_PAD_FADE);
+ petAcc.forEach(function(ac){
+  ac.age+=dt;
+  if(ac.cleaner&&(actors[ac.cleaner.s.id]!==ac.cleaner||!ac.cleaner.mop||ac.cleaner.mop.acc!==ac))ac.cleaner=null;
+  if(!ac.cleaner&&ac.age>=ac.wait){var c=petFindIdle(ac);if(c){ac.cleaner=c;c.mop={acc:ac,ph:"start"};}}
+ });
+ PETS.forEach(function(p){
+  var st=pets[p.id];if(!st)return;
+  st.potty-=dt;
+  if(st.potty<=0&&!PET_POTTY_GOAL[st.goal])petStartPotty(p,st);
+  if(PET_POTTY_GOAL[st.goal]){petWalk(st,dt);if(!st.moving)petPottyStep(p,st,dt);return;}
+  if(st.goal==="follow"){
+   st.t-=dt;
+   if(!petBossOk()||st.t<=0){petPick(p,st,true);}
+   else if(!st.path.length){st.re-=dt;if(st.re<=0){st.re=0.8;var tg=petBossSpot(p);if(Math.hypot(tg.x-st.x,tg.y-st.y)>8)petGo(st,tg);}}   /* 走到上一個目標才重算路線，免得在門口來回抖 */
+   petWalk(st,dt);return;
+  }
+  petWalk(st,dt);
+  if(st.moving)return;
+  st.t-=dt;if(st.t<=0)petPick(p,st,false);
+ });
+}
+/* 畫一隻寵物：(x,y) 左上角；朝右畫，dir<0 時左右翻過來；每塊先描一圈外框再上色 */
+function drawPet(x,y,p,pose,dir,t){
+ var rs=[],SW=11,fr=reduce?0:Math.floor(t*6)%2,sq=false,dy=0;
+ if(pose==="squat"){sq=true;dy=1;pose=p.kind==="dog"?"stand":"sit";}
+ if(pose==="scratch"){pose="walk";fr=reduce?0:Math.floor(t*10)%2;}
+ function P(cx,cy,c,w,h){rs.push([cx,cy,w||1,h||1,c]);}
+ var f=p.fur,s=p.shade;
+ if(p.kind==="dog"){
+  if(pose==="sleep"){
+   P(1,4,f,8,3);P(1,7,s,8,1);P(6,3,f,4,3);P(10,5,"#1A1A1A");P(6,4,s,2,3);P(8,4,"#6B6960",2,1);P(0,5,f,1,1);P(7,2,p.bow);P(8,2,p.bow2);P(9,2,p.bow);
+  }else{
+   var wag=(pose==="wag"&&!reduce&&Math.floor(t*8)%2);
+   P(1,3,f,7,3);P(1,6,s,7,1);
+   if(sq){}else if(pose==="walk"&&fr){P(2,7,s);P(6,7,s);}else{P(1,7,s);P(5,7,s);P(7,7,s);}
+   P(6,1,f,4,4);P(10,3,f);P(10,3,"#1A1A1A");P(6,2,s,2,4);P(8,2,"#1A1A1A");P(9,4,"#E8A0A8");
+   if(wag||sq){P(0,1,f,1,2);}else{P(0,2,f,1,2);}
+   P(7,0,p.bow);P(8,0,p.bow2);P(9,0,p.bow);
+  }
+ }else{
+  var cal=!!p.p1,eye=p.eye,ln=(p.id==="kuro")?"#8A8378":"#1A1A1A";
+  if(pose==="sleep"){
+   P(1,4,f,8,3);P(6,3,f,3,3);P(6,2,f);P(8,2,f);P(1,7,f,6,1);P(7,4,ln);
+   if(cal){P(2,4,p.p1,2,2);P(5,5,p.p2);P(6,3,p.p2,2,1);}else if(p.id==="orange"){P(3,4,s);P(5,4,s);P(7,3,s);}
+  }else if(pose==="sit"){
+   P(3,0,f);P(6,0,f);P(3,1,f,4,3);P(4,2,eye);P(6,2,eye);P(2,4,f,5,4);P(3,7,s);P(5,7,s);P(7,6,f,2,1);P(8,5,f);
+   if(cal){P(3,1,p.p2,2,1);P(6,0,p.p1);P(2,4,p.p1,2,2);P(5,6,p.p2,2,1);}else if(p.id==="orange"){P(4,1,s,2,1);P(2,5,s);P(6,5,s);}
+  }else{
+   P(1,4,f,6,3);P(6,2,f,3,3);P(6,1,f);P(8,1,f);P(8,3,eye);P(0,1,f,1,3);P(0,4,f,1,1);
+   if(pose==="walk"&&fr){P(2,7,f);P(5,7,f);}else{P(1,7,f);P(6,7,f);}
+   if(cal){P(1,4,p.p1,2,2);P(4,5,p.p2,2,1);P(6,2,p.p2,2,1);P(8,1,p.p1);}else if(p.id==="orange"){P(3,4,s);P(5,4,s);P(7,2,s);}
+  }
+ }
+ var X=Math.round(x),YY=Math.round(Y(y))+dy;
+ function fill(r,grow,c){var w=r[2]+grow*2,cx=dir<0?(SW-r[0]-r[2])-grow:r[0]-grow;ctx.fillStyle=c||r[4];ctx.fillRect(X+cx,YY+r[1]-grow,w,r[3]+grow*2);}
+ ctx.fillStyle="rgba(0,0,0,0.12)";ctx.fillRect(X+1,YY+8,8,1);
+ rs.forEach(function(r){fill(r,1,p.ol);});
+ rs.forEach(function(r){fill(r,0);});
+ if(pose==="sleep"){   /* zZ：小 z 跟大 Z，慢慢往上飄 */
+  var up=reduce?0:Math.floor(t*1.5)%3,zx=X+(dir<0?-4:10),zy=YY-1-up;ctx.fillStyle="#5B6EA8";
+  ctx.fillRect(zx,zy,4,1);ctx.fillRect(zx+2,zy+1,1,1);ctx.fillRect(zx+1,zy+2,1,1);ctx.fillRect(zx,zy+3,4,1);
+  zx+=dir<0?-6:5;zy-=6;ctx.fillRect(zx,zy,5,1);ctx.fillRect(zx+3,zy+1,1,1);ctx.fillRect(zx+2,zy+2,1,1);ctx.fillRect(zx+1,zy+3,1,1);ctx.fillRect(zx,zy+4,5,1);
+ }
+}
+function petPose(p,st){
+ if(st.moving)return "walk";
+ if(PET_POTTY_GOAL[st.goal]&&st.pp)return st.pp==="scratch"?"scratch":"squat";
+ if(st.goal==="sleep")return "sleep";
+ if(p.kind==="cat")return "sit";
+ return st.goal==="follow"?"wag":"stand";
+}
+/* 貓砂盆（後半）、尿布墊、地上的意外、拖把：畫在寵物和員工下面 */
+function drawPetProps(t){
+ var L=PET_LITTER;
+ rect(L.x,L.y,16,2,"#3F6E99");rect(L.x+1,L.y+2,14,2,"#E6D7AE");rect(L.x+3,L.y+2,1,1,"#CDBB8C");rect(L.x+9,L.y+3,1,1,"#CDBB8C");rect(L.x+12,L.y+2,1,1,"#CDBB8C");
+ var D=PET_PAD;
+ rect(D.x,D.y,20,11,"#BFC8D6");rect(D.x+1,D.y+1,18,9,"#F4F7FB");
+ rect(D.x+6,D.y+1,1,9,"#E1E7EF");rect(D.x+13,D.y+1,1,9,"#E1E7EF");rect(D.x+1,D.y+5,18,1,"#E1E7EF");
+ if(petPad.wet>0.02){ctx.fillStyle="rgba(232,196,60,"+(0.6*petPad.wet).toFixed(3)+")";ctx.fillRect(D.x+6,Y(D.y+3),8,5);ctx.fillRect(D.x+5,Y(D.y+4),10,3);}
+ petAcc.forEach(function(ac){
+  var x=ac.x,y=ac.y;
+  if(ac.kind==="pee"){ctx.fillStyle="rgba(226,188,58,0.72)";ctx.fillRect(x+1,Y(y+7),8,2);ctx.fillRect(x+2,Y(y+6),5,1);ctx.fillStyle="rgba(255,244,190,0.9)";ctx.fillRect(x+3,Y(y+7),2,1);}
+  else{rect(x+3,y+8,6,1,"rgba(0,0,0,0.12)");rect(x+3,y+7,6,1,"#6E4224");rect(x+4,y+6,4,1,"#83532F");rect(x+5,y+5,2,1,"#83532F");rect(x+5,y+4,1,1,"#83532F");rect(x+4,y+6,1,1,"#A8754A");}
+  if(selected==="pet:"+ac.id){rect(x+3,y+1,4,1,"#1A1A1A");rect(x+4,y+2,2,1,"#1A1A1A");}
+  var c=ac.cleaner;if(c&&c.mop&&c.mop.acc===ac&&c.visible){
+   var cx=Math.round(c.x),cy=Math.round(c.y);
+   if(c.mop.ph==="mop"){var sw=(!reduce&&Math.floor(t*5)%2)?2:-1;
+    rect(cx-7,cy+7,6,6,"#2F6BB0");rect(cx-7,cy+7,6,1,"#5B8DD0");rect(cx-6,cy+8,4,1,"#9CC2EA");rect(cx-6,cy+5,4,1,"#5A5A5A");   /* 水桶 */
+    rect(cx+8,cy+2,1,10,"#7A5230");rect(cx+5+sw,cy+12,7,2,"#8A9099");rect(cx+5+sw,cy+14,7,1,"#6B7076");}
+   else{rect(cx+8,cy,1,11,"#7A5230");rect(cx+7,cy+11,4,2,"#8A9099");}   /* 拿著拖把走 */
+  }
+ });
+}
+function drawPets(t){
+ if(FLOOR!==1)return;
+ drawPetProps(t);
+ PETS.filter(function(p){return pets[p.id];}).sort(function(a,b){return pets[a.id].y-pets[b.id].y;}).forEach(function(p){
+  var st=pets[p.id];drawPet(st.x,st.y,p,petPose(p,st),st.dir,t);
+  if(selected==="pet:"+p.id){ctx.fillStyle="#1A1A1A";var X=Math.round(st.x),YY=Math.round(Y(st.y));ctx.fillRect(X+3,YY-4,4,1);ctx.fillRect(X+4,YY-3,2,1);}   /* 選到的那隻頭上一個小箭頭 */
+ });
+ /* 貓砂盆前緣蓋住蹲著的貓下半身；撥砂時砂粒往後飛 */
+ var L=PET_LITTER;rect(L.x,L.y+4,16,6,"#5B8DB8");rect(L.x,L.y+4,16,1,"#8DB4D8");rect(L.x+6,L.y+6,4,2,"#8DB4D8");
+ PETS.forEach(function(p){var st=pets[p.id];if(st&&st.goal==="litter"&&st.pp==="scratch"&&!st.moving&&!reduce){var k=Math.floor(t*10)%2,bx=Math.round(st.x)+(st.dir>0?-1:10);
+  rect(bx-(st.dir>0?k*2:-k*2),Math.round(st.y)+3-k,1,1,"#D9C690");rect(bx-(st.dir>0?1+k:-1-k),Math.round(st.y)+1+k,1,1,"#E6D7AE");}});
+}
+function petHit(lx,ly){
+ if(FLOOR!==1)return null;var best=null;
+ Object.keys(pets).forEach(function(k){var st=pets[k],d=Math.hypot(lx-(st.x+5),ly-(Y(st.y)+5));if(d<8&&(!best||d<best.d))best={id:k,d:d};});
+ petAcc.forEach(function(ac){var d=Math.hypot(lx-(ac.x+5),ly-(Y(ac.y)+7));if(d<6&&(!best||d<best.d))best={id:ac.id,d:d};});
+ return best;
+}
+function petStatus(p){
+ var st=pets[p.id];if(!st)return "今天沒來（工具列沒勾）";
+ var room=PET_ROOM[roomOf({x:st.x,y:st.y})]||"辦公室",w=st.spot&&st.spot.where;
+ if(st.goal==="litter")return st.moving?"走去貓砂盆":(st.pp==="scratch"?"在貓砂盆撥砂":"在貓砂盆上廁所");
+ if(st.goal==="pad")return st.moving?"走去尿布墊":"在尿布墊上尿尿";
+ if(st.goal==="oops")return "在"+room+"……呃，忍不住了";
+ if(st.moving){if(st.goal==="follow")return "跟著 Boss 走";if(st.goal==="sleep")return "找地方睡覺";if(st.goal==="perch")return "準備跳到"+w;return "在辦公室閒晃";}
+ if(st.goal==="sleep")return "在"+(w||room)+"睡覺 zZ";
+ if(st.goal==="perch")return "坐在"+(w||room);
+ if(st.goal==="follow")return "待在 Boss 旁邊";
+ return "在"+room+(p.kind==="cat"?"坐著舔毛":"東聞西聞");
+}
+function showPet(id){
+ if(id.indexOf("acc")===0){
+  var ac=null;petAcc.forEach(function(x){if(x.id===id)ac=x;});
+  if(!ac){setPanel("清乾淨了","idle","已拖地","說明","這一灘已經被員工拿拖把清掉了。","—","","—","",false);return;}
+  var o=petById(ac.pet),c=ac.cleaner&&ac.cleaner.mop&&ac.cleaner.mop.acc===ac?ac.cleaner:null;
+  setPanel((o?o.name:"寵物")+" 的傑作","stale",ac.kind==="pee"?"一小灘尿":"一坨便便","是誰",o?o.name+"（"+o.breed+"）":"—","時間",fmtTime(ac.at)+" 發生",
+   "現在",c?(c.s.name+(c.mop.ph==="mop"?" 正在拖地":" 拿拖把過來了")):(ac.age<ac.wait?"先放著，等一下會有閒著的員工來清":"等閒著的員工來拖地"),false);
+  return;
+ }
+ var p=petById(id);if(!p)return;
+ setPanel(p.name,"idle",p.kind==="dog"?"辦公室的狗":"辦公室的貓","品種",p.breed,"個性",p.desc,"現在",petStatus(p),false);
+}
+function selectPet(id){selected="pet:"+id;markSel();showPet(id);}
+function setPet(id,on){
+ petOn[id]=!!on;
+ if(on&&!pets[id])petSpawn(petById(id));
+ if(!on){delete pets[id];if(selected==="pet:"+id){selected=null;markSel();}}
+}
+function petSyncBoxes(){[].forEach.call(document.querySelectorAll("#petTools input[data-pet]"),function(c){c.checked=!!petOn[c.dataset.pet];});}
+function petRandom(){
+ var ids=PETS.map(function(p){return p.id;}),k=1+Math.floor(Math.random()*ids.length);
+ for(var i=ids.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=ids[i];ids[i]=ids[j];ids[j]=tmp;}
+ PETS.forEach(function(p){setPet(p.id,ids.indexOf(p.id)<k);});
+ petSyncBoxes();petSave();
+}
+function buildPetTools(){
+ var bar=document.getElementById("petTools");if(!bar)return;bar.textContent="";
+ var lab=document.createElement("span");lab.className="petlab";lab.textContent="寵物";bar.appendChild(lab);
+ PETS.forEach(function(p){
+  var l=document.createElement("label");l.className="petchk";
+  var c=document.createElement("input");c.type="checkbox";c.dataset.pet=p.id;c.checked=!!petOn[p.id];
+  c.addEventListener("change",function(){setPet(p.id,c.checked);petSave();});
+  var sw=document.createElement("i");sw.setAttribute("aria-hidden","true");sw.style.background=p.fur;sw.style.borderColor=p.kind==="dog"?p.bow:p.ol;
+  l.appendChild(c);l.appendChild(sw);l.appendChild(document.createTextNode(p.name));bar.appendChild(l);
+ });
+ var rb=document.createElement("button");rb.type="button";rb.className="petrand";rb.textContent="隨機";rb.addEventListener("click",petRandom);bar.appendChild(rb);
+ var h=document.createElement("span");h.className="pethint";h.textContent="點地圖上的寵物看牠是誰；勾選只記在這台裝置。";bar.appendChild(h);
+}
+function initPets(){petLoad();PETS.forEach(function(p){if(petOn[p.id])petSpawn(p);});buildPetTools();}
+initPets();
+/* ===== PETS 寵物 結束 ===== */
+
+makeLabels();renderTexts();refreshPlan();renderRoster();tickClock();startDb();startUser();startLive();
+requestAnimationFrame(loop);
+})();
+</script>

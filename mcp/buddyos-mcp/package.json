@@ -1,0 +1,25 @@
+{
+  "name": "buddyos-mcp",
+  "version": "0.10.1",
+  "description": "個人助理的 Claude Desktop 擴充（.mcpb）：讓 chat／Cowork 讀使用者的助理資料、查記憶、看和勾待辦、看和答 Ask_God 的題、寫日記、照 buddyos-remember skill 寫檔／改檔到助理資料夾、刪掉待整理裡記錯的一筆",
+  "type": "module",
+  "main": "server/index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/smoke.mjs",
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

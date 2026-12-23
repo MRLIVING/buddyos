@@ -1,0 +1,99 @@
+{
+  "manifest_version": "0.3",
+  "name": "buddyos-mcp",
+  "display_name": "BuddyOS 個人助理",
+  "version": "0.10.1",
+  "description": "讓 Claude Desktop 的 chat／Cowork 讀你的助理資料和個人規則、查記憶、看和勾待辦、看和答 Ask_God（要你回答的問題）、寫日記，並照 buddyos-remember skill 把要記的寫到助理資料夾裡該放的地方（寫檔、改檔）。",
+  "long_description": "BuddyOS 個人助理擴充。安裝後不用填設定：擴充自己找助理資料夾（讀建助理時寫的地址卡 ~/.buddyos/home），助理名字從助理資料夾的 soul.md 讀（只用來顯示，例如「你的助理（名字：Dee）」）；一台電腦有好幾個助理、要指定時才填「助理資料夾」。chat／Cowork 裡叫「助理」、說「記下來」或提到「我的助理」時，先用 read_rules 讀使用者自己的資料和個人規則（AGENTS.md、user.md、soul.md、MEMORY.md；基本規矩在 buddyos plugin 的 buddyos skill），回傳附一組通行碼（rules_token）。回答跟工作、專案、工具、人、之前討論過的事有關的問題前，先查記憶（search_memory→read_note，read_note 可讀整個助理資料夾的文字檔），查不到才用其他方式；也可以看待辦、標做完（list_todos→complete_todo；待辦一件一個檔，做完搬進 archive/ 並重產總表）、看和答 Ask_God 的題（list_questions→answer_question；要主人回答的問題一題一個檔，答完搬進 100_Todo/ask_god/archive/ 並重產 Ask_God.md，答案寫回相關的檔要回 Claude Code）、陪寫日記（write_journal）。記東西照 buddyos-remember skill 判斷記什麼、放哪、格式，再用 write_file（建新檔／接檔尾）、edit_file（換掉或拿掉一段）寫到該放的地方；分不出放哪才用 add_note 記到 100_Todo/待整理.md；待整理裡記錯的一筆用 delete_note 刪。會改檔的工具都要帶通行碼（沒讀過規則就寫不進去）。擴充只當手：位置不寫死，只守硬性安全線——只在助理資料夾裡（擋 ../、絕對路徑、連結、硬連結、Unicode 變形）、不碰隱藏檔與 .git、不刪檔（做完的待辦是搬進 archive/）、不整檔覆寫、只處理文字檔（.md、.markdown、.txt、.csv、.tsv）、不碰 .env 這類密鑰檔、寫入擋個資和密鑰、大小上限、UTF-8、原子寫入。收工要回 Claude Code 做。不另外叫 AI。",
+  "author": {
+    "name": "Dio Hsu, Mr.Living 居家先生",
+    "url": "https://github.com/diohsu"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "ASSISTANT_DIR": "${user_config.assistant_dir}",
+        "BUDDYOS_TIMEZONE": "system"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "read_rules",
+      "description": "使用者叫「助理」、說記一下／記下來／記住／記下、或提到「我的助理」時，第一步先呼叫。基本規矩在 buddyos plugin 的 buddyos skill；這個工具回的是使用者自己的資料和個人規則（AGENTS.md、user.md、soul.md、MEMORY.md 全文），另附通行碼 rules_token：會改檔的工具都要帶它。"
+    },
+    {
+      "name": "search_memory",
+      "description": "回答跟使用者工作、專案、工具、人、之前討論或決定過的事有關的問題之前，先用這個查助理資料夾；查不到才改用其他方式（claude.ai 內建記憶、搜尋過去對話、網路等），沒查過不要說「不認識／沒有／找不到」。在 000_Agent/memory、100_Todo、200_Reference、400_Project/<專案> 找含關鍵字的行，回相對路徑、行號、摘錄和 MEMORY.md 索引命中；不讀日記。"
+    },
+    {
+      "name": "read_note",
+      "description": "讀助理資料夾裡一份文字檔的全文（.md、.markdown、.txt、.csv、.tsv；不讀隱藏檔、.git、.env 這類密鑰檔、連到外面的連結；有大小上限）。"
+    },
+    {
+      "name": "list_todos",
+      "description": "列出還沒做完的待辦：一件一個檔（100_Todo/ 第一層、400_Project/<專案>/todo/），回 id（檔案路徑）、title、status、assign、due 等；升級後還沒轉完的舊格式「- [ ]」行也列出來、標舊格式。"
+    },
+    {
+      "name": "complete_todo",
+      "description": "把一件待辦標做完：新格式在檔頭寫完成日、搬進同處 archive/（同名不覆蓋）、重產 100_Todo/todo總表.md；舊格式把那一行「- [ ]」改成「- [x]」。標題或那一行要跟 expected_text 一樣才動，原子寫入。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "list_questions",
+      "description": "列出 Ask_God 還沒答的題（100_Todo/ask_god/ 第一層，一題一個檔）：回 id、title、from、asked、by、about、text 等，有期限的排前面；另回快到期、答了還沒寫回的題數。"
+    },
+    {
+      "name": "answer_question",
+      "description": "回答 Ask_God 的一題：檔頭寫 answered、about 有值時加 written_back: no，內文加「## 答案」，搬進 100_Todo/ask_god/archive/（同名不覆蓋）、重產 100_Todo/Ask_God.md；標題要跟 expected_title 一樣才動，已經答過的不重寫、只回之前的答案。擋個資和密鑰。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "write_journal",
+      "description": "陪寫日記：寫進 300_Journal/<YYYY-MM>/<YYYY-MM-DD>.md（預設本機今天），同一天只附加補記；只在 300_Journal/ 已存在時寫，擋個資。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "write_file",
+      "description": "寫檔（建新檔或接在檔尾）：照 buddyos-remember skill 判斷好記什麼、放哪之後，把內容寫到助理資料夾裡該放的地方（位置不限）。mode=create 建新檔（已存在就拒絕，中間資料夾會在助理資料夾裡自動建）、mode=append 接檔尾（檔不存在就拒絕）。不能整檔覆寫、不能刪檔；只處理文字檔，不碰隱藏檔、.git、密鑰檔、連結；擋個資和密鑰；原子寫入。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "edit_file",
+      "description": "改檔（換掉或拿掉一段）：old_text 要在檔裡剛好出現一次，換成 new_text（空字串＝拿掉那段）；找不到或出現多次就拒絕；不能整份換掉或把整個檔清空（請回 Claude Code）。安全線同 write_file。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "add_note",
+      "description": "使用者叫助理記東西時，記進助理資料夾，不要用 Todoist、行事曆、Notion 或其他待辦／筆記工具，除非使用者明講。先照 buddyos-remember skill 判斷放哪，用 write_file／edit_file 寫到該放的地方；只有分不出放哪才用這個工具記到 100_Todo/待整理.md（只附加、擋個資），之後由助理歸檔；收工請回 Claude Code。要帶通行碼 rules_token。"
+    },
+    {
+      "name": "delete_note",
+      "description": "刪掉一筆：主人說刪掉／不要了／是假的／記錯了時，把 100_Todo/待整理.md 裡那一筆整筆刪掉（直接刪、不補撤銷標記、不用再問；不知道是哪一筆才先問）。先用 read_note 讀待整理.md，帶筆號 N 和那筆標題行原文核對；對不上就不動檔。只刪那一筆、不重新編號；別的檔裡寫錯的內容用 edit_file 拿掉，整個檔要刪請回 Claude Code。要帶通行碼 rules_token。"
+    }
+  ],
+  "keywords": [
+    "assistant",
+    "memory",
+    "personal-assistant"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "user_config": {
+    "assistant_dir": {
+      "type": "directory",
+      "title": "助理資料夾（選填）",
+      "description": "不用填，會自己找（讀建助理時寫的地址卡 ~/.buddyos/home）。一台電腦有好幾個助理、要指定用哪一個時才填：助理資料夾的完整路徑（裡面有 AGENTS.md），例：/Users/你的帳號/Documents/Agent/my-agent",
+      "required": false
+    }
+  }
+}

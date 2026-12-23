@@ -1,0 +1,17 @@
+# 助理資料夾的本機存檔點（git）不收這些（install.sh 裝成 .gitignore；升級只補缺的行，不蓋掉你自己加的）
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json
+.claude/hooks/state/
+.codex/hooks/state/
+# 下面兩行是舊版留下的，不再建（skill 捷徑改建在家目錄 ~/.claude/skills、~/.agents/skills）；留著無害
+/.claude/skills
+/.agents/skills
+000_Agent/.upgrade-bak-*/
+000_Agent/memory/daily/.last-log*
+# Obsidian 的版面檔（開了哪些分頁、視窗多大），一直在變；每小時自動存檔不要被它吵到
+.obsidian/workspace*.json
+.env*
+*.pem
+*.key

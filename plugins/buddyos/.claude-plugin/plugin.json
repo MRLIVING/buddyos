@@ -1,0 +1,19 @@
+{
+  "name": "buddyos",
+  "version": "0.10.0",
+  "description": "BuddyOS 個人助理：打 /buddyos-create 就能在資料夾裡建好自己的助理，打 /buddyos-upgrade 檢查並升級成最新版；基本規矩、收工、早安、記東西這些都跟著 plugin 走，說「助理」就叫得到。",
+  "author": {
+    "name": "Dio Hsu, Mr.Living 居家先生",
+    "url": "https://github.com/diohsu"
+  },
+  "license": "MIT",
+  "hooks": "./hooks/mods.json",
+  "userConfig": {
+    "assistant_dir": {
+      "type": "string",
+      "title": "助理資料夾的位置（選填）",
+      "description": "不用填。助理會自己找：開在哪個助理資料夾就用哪個；在別的資料夾才用安裝時記在 ~/.buddyos/home 的那個。一台電腦有好幾個助理、在別的資料夾要指定用哪一個時才填完整路徑。",
+      "required": false
+    }
+  }
+}

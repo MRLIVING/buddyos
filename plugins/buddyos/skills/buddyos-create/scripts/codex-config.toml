@@ -1,0 +1,5 @@
+# 個人助理：Codex 專案設定（install.sh 放的，升級會覆蓋；要加自己的設定請放 ~/.codex/config.toml）
+# 記憶一律寫進助理資料夾（000_Agent/memory/ 等），不用 Codex 內建記憶。
+# 待驗：專案層 .codex/config.toml 的 [features] 是否生效（官方文件只寫「信任的專案才讀專案層設定」）。
+[features]
+memories = false
