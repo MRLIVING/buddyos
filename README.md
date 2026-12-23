@@ -1,6 +1,7 @@
 # BuddyOS：你的個人助理作業系統
 
-圖解說明：https://mrliving.github.io/buddyos/
+- 介紹（影片、安裝步驟、示範對話）：https://mrliving.github.io/buddyos/
+- 圖解（8 張圖看懂）：https://mrliving.github.io/buddyos/visual.html
 
 BuddyOS 是給 Claude Code（也能用在 Codex）的個人助理 plugin：在自己電腦上建一個「助理資料夾」，助理住在裡面，幫你記東西、記待辦、早安整理、收工寫日誌、每週回顧。基本規矩跟著 plugin 走，你自己的設定（名字、講話方式、個人規則）放在助理資料夾。
 
