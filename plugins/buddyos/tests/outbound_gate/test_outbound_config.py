@@ -7,7 +7,7 @@
 要守的三件事：
   1. 設定檔不在、空檔、只有空白、格式壞、重複鍵、version 不對、org_domains 不合格、權限讀不到、是資料夾 → 寄出類一律擋
      （連排程白名單 Chat、沒有受邀人的行程這兩個例外也擋），訊息說「讀不到寄出設定」，照樣寫稽核紀錄；不是寄出類照常放行。
-  2. 明寫 any-domain-ask（不限網域）→ 有人在場每次跳框（ask），排程一律擋，Codex 一律擋；解析不乾淨、公開連結照舊擋。
+  2. 明寫 any-domain-ask（不限網域）→ 有人在場每次跳框（ask），排程一律擋，Codex 在場的寄信和回信直接放行、其他擋；解析不乾淨、公開連結照舊擋。
   3. 設了網域 → 照設定的網域判斷（擋下訊息裡的網域跟著設定走，不寫死）。
 另外測 install.sh 用的 check-config／make-config 兩個模式，和 plugin 的 pack/pack.json、pack/external.json 本身合格。
 在 toolkit 根目錄跑：python3 plugins/buddyos/tests/outbound_gate/test_outbound_config.py -v
@@ -219,14 +219,54 @@ class AnyDomain(ConfigBase):
             "summary": "x", "startTime": "2026-11-24T10:00:00", "endTime": "2026-11-24T11:00:00"}, sched=False))
         self.assertIsNone(self.decision(out))
 
-    def test_codex_deny(self):
-        env = dict(os.environ, CLAUDE_PROJECT_DIR=self.agent)
-        p = {"tool_name": CX_GMAIL + "send_email", "tool_input": {"to": "a@example.org", "subject": "s"},
-             "transcript_path": self.live_tp, "cwd": self.agent}
-        r = subprocess.run(["/bin/bash", self.gate, "codex"], input=json.dumps(p).encode(), env=env,
-                           capture_output=True, timeout=60)
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("【寄出關卡】", r.stderr.decode("utf-8"))
+    # ---- Codex：在場的寄信、回信直接放行，其他照擋 ----
+    def cx(self, tool, ti, source="user"):
+        """餵 Codex 版關卡 → (結束碼, stdout, stderr)。source＝對話紀錄的 thread_source；None＝沒帶對話紀錄（判斷不出）。"""
+        p = {"tool_name": tool, "tool_input": ti, "cwd": self.agent}
+        if source:
+            tp = os.path.join(self.tmp, "rollout-%s.jsonl" % source)
+            with open(tp, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"type": "session_meta", "payload": {"id": "x", "thread_source": source}}) + "\n")
+            p["transcript_path"] = tp
+        r = subprocess.run(["/bin/bash", self.gate, "codex"], input=json.dumps(p).encode(),
+                           env=dict(os.environ, CLAUDE_PROJECT_DIR=self.agent), capture_output=True, timeout=60)
+        return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
+
+    def cx_denied(self, tool, ti, reason, source="user"):
+        rc, out, err = self.cx(tool, ti, source)
+        self.assertEqual((rc, out), (2, ""), (tool, ti, err))
+        self.assertIn("【寄出關卡】", err)
+        row = self.logs()[-1]
+        self.assertEqual((row["client"], row["decision"], row["reason"]), ("codex", "deny", reason), (tool, ti))
+
+    def test_codex_live_mail_passes(self):
+        for tool, ti in ((CX_GMAIL + "send_email", {"to": "a@example.org", "subject": "s"}),
+                         (CX_GMAIL + "send_email", {"to": "a@example.org, b@example.net", "cc": "c@example.com.tw", "subject": "s"}),
+                         (CX_GMAIL + "send_email", {"to": "a@example.org", "reply_message_id": "m", "subject": "Re: s"}),
+                         (GMAIL + "reply", {"messageId": "m", "to": ["a@example.org"], "body": "x"}),
+                         (GMAIL + "reply_all", {"messageId": "m", "to": ["a@example.org"], "cc": ["b@example.net"], "body": "x"})):
+            self.assertEqual(self.cx(tool, ti), (0, "", ""), (tool, ti))
+            row = self.logs()[-1]
+            self.assertEqual((row["client"], row["decision"], row["reason"]), ("codex", "allow", "codex_any_domain_mail"))
+
+    def test_codex_still_denied(self):
+        mail = {"to": "a@example.org", "subject": "s"}
+        self.cx_denied(CX_GMAIL + "send_email", mail, "sched_deny", source="automation")
+        self.cx_denied(CX_GMAIL + "send_email", mail, "sched_unknown_deny", source=None)
+        self.cx_denied(CX_GMAIL + "forward_emails", {"message_ids": ["m"], "to": "a@example.org"}, "codex_no_ask")
+        self.cx_denied(CX_GMAIL + "send_draft", {"draft_id": "d"}, "hidden_recipient")
+        self.cx_denied(CX_GMAIL + "send_email", {"subject": "s", "reply_message_id": "m"}, "hidden_recipient")
+        self.cx_denied(CX_GMAIL + "send_email", {"subject": "s", "reply_message_id": "m", "reply_to": "a@example.org"}, "codex_no_ask")
+        self.cx_denied(GMAIL + "reply", {"messageId": "m", "body": "x"}, "hidden_recipient")
+        self.cx_denied(CX_GMAIL + "send_email", {"to": "a@example.org garbage", "subject": "s"}, "bad_address")
+        self.cx_denied(CX_GMAIL + "send_email", dict(mail, mystery="x"), "codex_no_ask")
+        self.cx_denied("mcp__codex_apps__google_drive__share_file",
+                       {"url": "https://drive.google.com/x", "user_email": "a@example.org", "permission": "reader"}, "codex_no_ask")
+        self.cx_denied(DRIVE + "create_permission", {"fileId": "f", "body": {"type": "anyone", "role": "reader"}}, "public_link")
+
+    def test_codex_org_domains_unchanged(self):
+        self.set_conf(COMPANY_CONF)
+        self.cx_denied(CX_GMAIL + "send_email", {"to": "a@example.org", "subject": "s"}, "external_recipient")
 
 
 class OrgDomains(ConfigBase):
@@ -359,22 +399,22 @@ class InstallUpgrade(unittest.TestCase):
         rc, out = self.sh("check", self.agent)
         self.assertEqual(rc, 0, out[-3000:])
         for msg in ("✓ 寄出關卡能用（沒人在看時寄信給外部會被擋下來）", DRAFT_REBUILD_OK, DRAFT_STRIP_OK,
-                    "✓ Codex 的寄出關卡能用（Codex 裡寄信給外部會被擋下來）"):
+                    CODEX_OK):
             self.assertIn(msg, out)
         rows = []
         logdir = os.path.join(self.agent, "000_Agent", "logs", "outbound")
         for name in sorted(os.listdir(logdir)):
             with open(os.path.join(logdir, name), encoding="utf-8") as f:
                 rows += [json.loads(x) for x in f if x.strip()]
-        got = [(r["client"], r["decision"], r["reason"]) for r in rows[-4:]]
+        got = [(r["client"], r["decision"], r["reason"]) for r in rows[-(3 + len(CODEX_ROWS)):]]
         # 建草稿給外部收件人兩筆：Cowork（還沒實測）擋下請重建、Claude 終端機拿掉外部收件人再放行
         # （Code 分頁跟終端機一樣拿掉再放行，自我檢查的「擋下請重建」那筆改用 Cowork）
         # （這個版本不限網域：兩筆都照 0.9.44 放行 draft_external）
         self.assertEqual(got[:3], [("claude", "deny", "sched_unknown_deny")] + DRAFT_ROWS)
         if not PACK_ANY:
-            self.assertEqual(rows[-2]["removed_total"], 1)
-        # 不限網域（這個版本沒有組織網域）時，Codex 在場一律要確認、沒有確認框 → codex_no_ask；有組織網域 → external_recipient
-        self.assertIn(got[3],[("codex", "deny", "external_recipient"), ("codex", "deny", "codex_no_ask")])
+            self.assertEqual(rows[-1 - len(CODEX_ROWS)]["removed_total"], 1)
+        # 不限網域：Codex 在場寄信放行、排程擋，共兩筆；有組織網域：在場寄外部擋，一筆
+        self.assertEqual(got[3:], CODEX_ROWS)
         # 稽核紀錄寫不進去：關卡照樣擋（輸出 deny、Codex 結束碼 2），但不是因為外部收件人 → 自我檢查要判不能用
         os.chmod(logdir, 0o555)
         for name in os.listdir(logdir):
@@ -386,7 +426,7 @@ class InstallUpgrade(unittest.TestCase):
         self.assertIn("寄出關卡有擋，但擋下的原因不對", out)
         self.assertIn(DRAFT_REBUILD_BAD, out)
         self.assertIn(DRAFT_STRIP_BAD, out)
-        self.assertIn("Codex 的寄出關卡有擋，但擋下的原因不對", out)
+        self.assertIn(CODEX_BAD, out)
         self.assertNotIn("✓ 寄出關卡能用", out)
 
     def test_check_tmp_transcript_ignores_planted_link(self):
@@ -405,7 +445,7 @@ class InstallUpgrade(unittest.TestCase):
         self.env["TMPDIR"] = tmpd
         rc, out = self.sh("check", self.agent)
         self.assertEqual(rc, 0, out[-3000:])
-        self.assertIn("✓ Codex 的寄出關卡能用（Codex 裡寄信給外部會被擋下來）", out)
+        self.assertIn(CODEX_OK, out)
         with open(victim, encoding="utf-8") as f:
             self.assertEqual(f.read(), "不能被截斷\n")
         self.assertIn("✓ context 快滿提醒收工能用", out)
@@ -438,7 +478,7 @@ class InstallUpgrade(unittest.TestCase):
         rc, out = self.sh("check", self.agent)
         self.assertEqual(rc, 0, out[-3000:])
         for msg in ("✓ 寄出關卡能用（沒人在看時寄信給外部會被擋下來）", DRAFT_REBUILD_OK, DRAFT_STRIP_OK,
-                    "✓ Codex 的寄出關卡能用（Codex 裡寄信給外部會被擋下來）"):
+                    CODEX_OK):
             self.assertIn(msg, out)
         rows = []
         for name in sorted(os.listdir(logdir)):
@@ -461,6 +501,10 @@ DRAFT_REBUILD_OK = "✓ 寄出關卡不會擋建草稿" if PACK_ANY else "✓ �
 DRAFT_STRIP_OK = "✓ 寄出關卡在終端機也照樣放行建草稿" if PACK_ANY else "✓ 寄出關卡建草稿時會拿掉外部收件人再放行"
 DRAFT_REBUILD_BAD = "寄出關卡把建草稿也擋了或出錯" if PACK_ANY else "寄出關卡處理「草稿有外部收件人」不對"
 DRAFT_STRIP_BAD = "寄出關卡在終端機把建草稿擋了或出錯" if PACK_ANY else "寄出關卡建草稿沒有拿掉外部收件人或出錯"
+CODEX_OK = "✓ Codex 的寄出關卡能用（Codex 裡排程自己寄信會被擋下來）" if PACK_ANY else "✓ Codex 的寄出關卡能用（Codex 裡寄信給外部會被擋下來）"
+CODEX_BAD = "Codex 的寄出關卡有擋排程寄信，但擋下的原因不對" if PACK_ANY else "Codex 的寄出關卡有擋，但擋下的原因不對"
+CODEX_ROWS = ([("codex", "allow", "codex_any_domain_mail"), ("codex", "deny", "sched_deny")] if PACK_ANY
+              else [("codex", "deny", "external_recipient")])
 DRAFT_ROWS = ([("claude", "allow", "draft_external")] * 2 if PACK_ANY
               else [("claude", "deny", "draft_external_rebuild"), ("claude", "allow", "draft_stripped")])
 

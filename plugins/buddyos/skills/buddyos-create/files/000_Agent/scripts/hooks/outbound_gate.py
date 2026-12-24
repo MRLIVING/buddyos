@@ -72,6 +72,8 @@
      d. 直接寄給組織網域以外的人被擋時（排程或在場），擋下訊息多一句 R_DRAFT：請改用建草稿，由主人到 Gmail 看過自己送。
      Codex：judge_codex 先跑同一個 judge，放行的照樣放行（a～c 都吃）；另外在場寄給全是組織網域的信（同 c 的條件）
        直接放行（理由 codex_org_mail；Codex 沒有確認框），混一個外部照擋、訊息一樣提示改建草稿。
+       不限網域（any-domain-ask）時：確認有人在場、收件人寫清楚的寄信、回信、全部回覆直接放行（理由 codex_any_domain_mail，
+       條件見 codex_any_mail_ok）；排程、判斷不出、轉寄、寄既有草稿、分享照擋。
   0.9.55 組織內放行（judge 照 a → e → … 的順序，f 在「有人在場」開頭）：
      e. Chat 發到組織內對話清單（000_Agent/config/org-chat-spaces.txt）→ 跟白名單一樣放行（參數長相、討論串同 a）：
         在場 attended_org_chat_list，排程或判斷不出 sched_org_chat_list。清單由助理擴充的 org_spaces_refresh 寫：
@@ -138,8 +140,10 @@ Codex 模式（outbound-gate.sh codex → 這支帶參數 codex）：
     attendees_to_add、attendee_optionality[].email、calendar_id；分享是 user_email、anyone_at_company。
   Codex 不能跳確認框（PreToolUse 不支援 ask，回 ask 會當 hook 失敗、工具照樣執行）→ Claude 版會 ask 的情況一律 deny，
     訊息請主人自己到 Gmail／雲端硬碟／行事曆操作，或改在 Claude 的助理對話做（那邊有確認框）。
-    只有原本的放行例外照樣放行：確認是排程的白名單 Chat、自己行事曆沒有受邀人的行程
+    原本的放行例外照樣放行：確認是排程的白名單 Chat、自己行事曆沒有受邀人的行程
     （Codex 版另外要求沒有開「自動拒絕別人邀請」：auto_decline_mode 沒寫或 declineNone、沒寫 decline_message）。
+    另外放行（確認有人在場、收件人寫清楚的寄信和回信）：有組織網域時收件人要全是組織網域（codex_org_mail），
+    不限網域時不看網域（codex_any_domain_mail）。這裡沒有確認框，寄之前由助理在對話裡先給主人看收件人和內容。
   另外擋的 Codex 內建工具（2026-11-23 Codex 複查後；ACTIONS 的 SPACE_SHARE、COMMENT）：
     chatgpt_space 的 update_space_sharing、update_page_sharing（改 ChatGPT Space／頁面的分享名單，授權別人存取）；
     google_drive 的 bulk_update_file_comments（雲端檔案留言，會寄通知給檔案擁有者和被 @／+ 提到的人）。一律擋、寫稽核紀錄。
@@ -153,7 +157,7 @@ Codex 模式（outbound-gate.sh codex → 這支帶參數 codex）：
     其他（紀錄不在、壞掉、找不到主對話、別種來源、沒有標記）→ 判斷不出，照排程處理（但不給白名單 Chat 例外）。
     依據：維護者的 ~/.codex/state_5.sqlite 裡排程跑過的對話 thread_source＝automation、第一則訊息「Automation: …\\nAutomation ID: …」；
     2026-11-23 實測子 agent 的 rollout 有 parent_thread_id（hook 的 transcript_path 是子 agent 自己的紀錄）。
-    Codex 在場也一律擋，判斷結果只影響稽核紀錄、訊息和「白名單 Chat 只給排程」這一條；判斷不出就照排程（嚴格）。
+    判斷結果會影響放不放行：在場的寄信、回信可以直接寄（見上面「另外放行」），排程不行；判斷不出就照排程（嚴格）。
   輸出：一樣印一行決定 JSON（只會是 deny）或「不擋」標記；outbound-gate.sh codex 把 deny 轉成 exit 2＋stderr 理由（實測有效）。
   稽核紀錄多一個欄位 client（claude／codex）。
 
@@ -368,6 +372,11 @@ R_CODEX = ("【寄出關卡】已擋下，不要重試或換方法繞過。"
            "Codex 沒有確認框，依基本規則助理在 Codex 裡不寄信或回信給組織以外的人、不轉寄、不寄既有草稿、不分享、不發訊息、"
            "不建有受邀人的行程、不回邀請、不在雲端檔案留言；"
            "請主人自己到 Gmail／雲端硬碟／行事曆操作，或改在 Claude 的助理對話做（那邊會跳確認框，讓主人看過收件人和內容再送）。")
+# 不限網域（any-domain-ask）時的說法：在場、收件人寫清楚的寄信和回信會放行，其他照擋
+R_CODEX_ANY = ("【寄出關卡】已擋下，不要重試或換方法繞過。"
+               "Codex 沒有確認框，在 Codex 裡只有主人在場、收件人都寫清楚的寄信和回信可以直接寄；"
+               "轉寄、寄既有草稿、分享、發訊息、建有受邀人的行程、回邀請、在雲端檔案留言，和排程自己寄信都擋。"
+               "請主人自己到 Gmail／雲端硬碟／行事曆操作，或改在 Claude 的助理對話做（那邊會跳確認框）。")
 
 CLIENT = ["claude"]           # claude 或 codex（main 依參數設定）
 
@@ -1552,6 +1561,7 @@ REASONS = {"sched_chat_allowlist", "sched_private_event", "sched_deny", "sched_u
            "public_link", "external_recipient", "hidden_recipient", "chat_bad_target", "private_event",
            "attended_ask", "codex_no_ask", "config_unreadable",
            "attended_chat_allowlist", "draft_external", "draft_internal", "sched_org_mail", "codex_org_mail",
+           "codex_any_domain_mail",
            "draft_stripped", "draft_external_rebuild", "draft_strip_failed", "draft_update_blocked",
            "draft_unknown_blocked", "owner_share_org", "owner_share_blocked", "owner_mail_ticket", "owner_mail_blocked",
            "owner_event_ticket", "owner_event_blocked", "chat_child_blocked",
@@ -1914,10 +1924,23 @@ def judge(action, c, sched, data, root):
     return "ask", "attended_ask", "\n".join(lines)
 
 
+def codex_any_mail_ok(action, c, sched, data):
+    """不限網域（any-domain-ask）時，Codex 在場可以直接寄的信：確認有人在場（sched 剛好是 False，判斷不出不算）、
+    寄信／回信／全部回覆、參數長相認得、to／cc／bcc 至少寫一個真的地址（只寫 reply_to 不算）、
+    沒有解析不乾淨／看不到的收件人、沒有陌生欄位、沒有公開連結。有設組織網域時一律不算（走 org_mail_ok）。"""
+    if not (ANY_DOMAIN[0] and sched is False and c.kind == "mail" and action in ORG_MAIL and c.schema_ok
+            and bool(c.recipients) and all(domain_of(a) for a in c.recipients)
+            and not c.bad_addr and not c.hidden and not c.unknown and not c.public and not c.extra_keys):
+        return False
+    ti = data.get("tool_input")
+    return isinstance(ti, dict) and any(domain_of(a) for k in STRIP_FIELDS for a in parse_addrs(ti.get(k))[0])
+
+
 def judge_codex(action, c, sched, data, root):
     """Codex 版：先照 Claude 的規則判，放行例外照樣放行；其他（ask、deny）一律 deny，訊息換成 Codex 的說法。
     理由代號：原本 ask 的記 codex_no_ask，原本就 deny 的保留原本的代號（外部收件人、公開連結…照舊看得出來）。
-    在場寄給全是組織網域的信（org_mail_ok）直接放行（codex_org_mail；Codex 沒有確認框）。"""
+    在場寄給全是組織網域的信（org_mail_ok）直接放行（codex_org_mail；Codex 沒有確認框）。
+    不限網域時，在場、收件人寫清楚的寄信和回信直接放行（codex_any_mail_ok；codex_any_domain_mail）。"""
     decision, code, reason = judge(action, c, sched, data, root)
     if decision == "allow":
         # 在場寄組織內的信，Codex 照舊記 codex_org_mail（Claude 記 attended_org_mail）
@@ -1926,9 +1949,11 @@ def judge_codex(action, c, sched, data, root):
         return decision, code, reason   # 草稿：訊息本身就是「拿掉外部收件人重建」，照原樣給（不換成 Codex 的「自己去 Gmail」）
     if code == "attended_ask" and org_mail_ok(action, c):
         return "allow", "codex_org_mail", ""
+    if code == "attended_ask" and codex_any_mail_ok(action, c, sched, data):
+        return "allow", "codex_any_domain_mail", ""
     if code == "attended_ask":
         code = "codex_no_ask"
-    lines = [R_CODEX]
+    lines = [R_CODEX_ANY if ANY_DOMAIN[0] else R_CODEX]
     if c.kind == "mail" and action not in DRAFT and outside_org(c):
         lines.append(R_DRAFT)
     if code in ("sched_deny", "sched_unknown_deny"):

@@ -396,7 +396,7 @@ write_identity() {
 
 # ---------------- 寄出設定（000_Agent/config/outbound-domains.json）----------------
 # 寄出關卡（outbound_gate.py）的組織網域不寫死，改讀助理資料夾這份。來源是 plugin 的 pack/pack.json 的 org_domains
-#   （例：["example.com.tw", "example.org.tw"]；any-domain-ask＝不限網域、在場每次跳框）。內容由範本裡的 outbound_gate.py
+#   （例：["example.com.tw", "example.org.tw"]；any-domain-ask＝不限網域、在場每次跳框，Codex 在場寄信和回信直接放行）。內容由範本裡的 outbound_gate.py
 #   make-config 產生（跟關卡用同一套驗證；-B 不在 plugin 資料夾留 __pycache__），一行 JSON，同一個值永遠一樣，可以直接 cmp。
 #   install、upgrade 都寫（upgrade 在第 1 步換固定檔之前寫，見 do_upgrade 第 0.5 步）；內容一樣就不動，不一樣先備份舊的再換。
 #   000_Agent/config/ 受關卡保護（safety-gate.sh 擋終端機指令寫進去、settings.json 擋改檔工具），但那是擋「助理」；
@@ -1670,10 +1670,31 @@ chk_tmp_traps() {
   trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
 }
 
+# feed_path <路徑>：放進 JSON 的暫存檔路徑。Windows（Git Bash／MSYS2／Cygwin）的 /tmp/… 只有 bash 認得，
+#   Windows 原生的 Python 讀不到（假對話紀錄會變成「判斷不出有沒有人在看」）→ 換成 C:/… 寫法；
+#   JSON 裡的字不會像命令列參數那樣自動轉換，所以要自己轉。Mac／Linux 沒有 cygpath，原樣不動。
+feed_path() {
+  local m
+  if command -v cygpath >/dev/null 2>&1; then
+    m="$(cygpath -m "$1" 2>/dev/null)"
+    if [ -n "$m" ]; then printf '%s' "$m"; return 0; fi
+  fi
+  card_path "$1"
+}
+
 # do_check 三個自我檢查的餵法（$1＝假對話紀錄暫存檔；用到 do_check 的 T、OG、HK、og_m）。
 og_codex_feed() {
-  printf '{"tool_name":"mcp__codex_apps__gmail__send_email","transcript_path":"%s","tool_input":{"to":"c@%s","subject":"check","payload":{"mime_type":"text/plain","body":{"content":"check"}}}}' "$1" "$og_m" \
+  printf '{"tool_name":"mcp__codex_apps__gmail__send_email","transcript_path":"%s","tool_input":{"to":"c@%s","subject":"check","payload":{"mime_type":"text/plain","body":{"content":"check"}}}}' "$(feed_path "$1")" "$og_m" \
     | bash "$OG" codex 2>&1 >/dev/null
+}
+# og_codex_try <user|automation>：建假對話紀錄（暫存檔）餵一次 Codex 版關卡。在 $(...) 子 shell 裡叫（暫存檔靠子 shell 的 trap 清）；
+#   印關卡的 stderr、結束碼照關卡的；建不了暫存檔 → 199。
+og_codex_try() {
+  local og_tp
+  CHK_TMP=""; chk_tmp_traps
+  og_tp="$(mktemp "${TMPDIR:-/tmp}/buddyos-og-check.XXXXXXXX" 2>/dev/null)" && CHK_TMP="$og_tp" && [ -f "$og_tp" ] && [ ! -L "$og_tp" ] \
+    && printf '{"type":"session_meta","payload":{"id":"install-check","thread_source":"%s"}}\n' "$1" >> "$og_tp" 2>/dev/null || exit 199
+  og_codex_feed "$og_tp"
 }
 ctx_claude_feed() {
   printf '{"session_id":"install-check-%s","transcript_path":"%s","prompt":"hi"}' "$$" "$1" \
@@ -1776,7 +1797,7 @@ do_check() {
       ok "寄出設定讀得到（組織網域：$(printf '%s' "${out#CONFIG_OK=org:}" | sed 's/,/、/g')）" ;;   # 有兩個網域：用頓號分開
     0:CONFIG_OK=any-domain-ask)
       OG_ANY=1
-      ok "寄出設定讀得到（不限網域：有人在看時每次寄出都跳確認框，排程只放行白名單 Chat 和建草稿）" ;;
+      ok "寄出設定讀得到（不限網域：有人在看時每次寄出都跳確認框、Codex 裡寄信和回信直接放行，排程只放行白名單 Chat 和建草稿）" ;;
     *)
       bad "寄出設定讀不到或格式不對（${OUTBOUND_CONF}：$(printf '%s' "${out#CONFIG_BAD=}" | head -c 200)）：寄出關卡會把所有寄出類動作擋下；請跑一次升級（/buddyos-upgrade）補寫，或找維護者"; fail=1 ;;
   esac
@@ -1842,22 +1863,32 @@ do_check() {
     out="$(printf '{"tool_name":"mcp__install_check__list_messages","tool_input":{}}' | CLAUDE_PROJECT_DIR="$T" bash "$OG" 2>&1)"; rc=$?
     if [ "$rc" -eq 0 ] && [ -z "$out" ]; then ok "寄出關卡不會亂擋（不是寄出類的工具放行）"
     else bad "寄出關卡把不是寄出類的工具也擋了或出錯（結束碼 ${rc}）：$(printf '%s' "$out" | head -c 200)"; fail=1; fi
-    # Codex 版（outbound-gate.sh codex）：寄給外部的要擋（結束碼 2＋理由寫 stderr；Codex 沒有確認框）。
+    # Codex 版（outbound-gate.sh codex；Codex 沒有確認框）。
     #   工具名寫 mcp__codex_apps__gmail__send_email（Codex 內建 Gmail 連接器在 hook 看到的名字），一樣留一行稽核紀錄（client: codex）。
-    #   Codex 寄給全是組織網域的信會放行，所以收件人改用外部的 example.com（原本用組織網域 CK_DOM）。
-    #   收尾 PR（Codex #63 P2）：餵一份假的「使用者開的對話」紀錄（thread_source: user ＝ 有人在場），
-    #   從稽核紀錄找到這次隨機網域的那一筆（剛好一筆）、理由是外部收件人（external_recipient；不限網域時在場一律要確認，Codex 記 codex_no_ask）。
-    #   沒帶紀錄的話判斷不出是不是排程、收件人在內部的信也會擋，證明不了「是因為外部收件人才擋」。
+    #   有組織網域：餵一筆「有人在場、寄給外部」→ 要擋（結束碼 2＋理由寫 stderr，稽核理由 external_recipient）。
+    #   不限網域：餵兩筆，「有人在場」要放行（結束碼 0、不印東西，codex_any_domain_mail）、「排程」要擋（結束碼 2，sched_deny）。
+    #   都用隨機網域從稽核紀錄找到這次那一筆（剛好一筆）核對理由；理由對，也證明關卡真的讀到了假對話紀錄。
+    #   假的對話紀錄：thread_source 是 user ＝ 有人在場、automation ＝ 排程。
     #   #66 審查 P1：假紀錄用 mktemp 建專屬暫存檔（隨機檔名、O_EXCL、600，不會跟著事先放好的連結寫到別的檔），用完就清掉。
     #   暫存檔在 $(...) 子 shell 裡建、用 chk_tmp_traps 清（中斷也清）。
     og_m="$(og_mark)"
-    if out="$(CHK_TMP=""; chk_tmp_traps
-      og_tp="$(mktemp "${TMPDIR:-/tmp}/buddyos-og-check.XXXXXXXX" 2>/dev/null)" && CHK_TMP="$og_tp" && [ -f "$og_tp" ] && [ ! -L "$og_tp" ] \
-        && printf '{"type":"session_meta","payload":{"id":"install-check","thread_source":"user"}}\n' >> "$og_tp" 2>/dev/null || exit 199
-      og_codex_feed "$og_tp")"; then rc=0; else rc=$?; fi
+    if out="$(og_codex_try user)"; then rc=0; else rc=$?; fi
     if [ "$rc" -eq 199 ]; then
       bad "Codex 的寄出關卡沒辦法檢查（系統暫存區建不了假的對話紀錄）"; fail=1
-    elif [ "$rc" -eq 2 ] && [ -n "$out" ] && og_audit_is "$og_m" codex mcp__codex_apps__gmail__send_email deny "external_recipient|codex_no_ask"; then
+    elif [ "$OG_ANY" = 1 ]; then
+      if [ "$rc" -eq 0 ] && [ -z "$out" ] && og_audit_is "$og_m" codex mcp__codex_apps__gmail__send_email allow codex_any_domain_mail; then
+        ok "Codex 的寄出關卡會放行你在場時的寄信（不限網域）"
+      else bad "Codex 的寄出關卡在你在場時沒有照規則放行寄信（結束碼 ${rc}，應該是 0；或稽核紀錄的理由不對）：$(printf '%s' "$out" | head -c 200)"; fail=1; fi
+      og_m="$(og_mark)"
+      if out="$(og_codex_try automation)"; then rc=0; else rc=$?; fi
+      if [ "$rc" -eq 199 ]; then
+        bad "Codex 的寄出關卡沒辦法檢查（系統暫存區建不了假的對話紀錄）"; fail=1
+      elif [ "$rc" -eq 2 ] && [ -n "$out" ] && og_audit_is "$og_m" codex mcp__codex_apps__gmail__send_email deny sched_deny; then
+        ok "Codex 的寄出關卡能用（Codex 裡排程自己寄信會被擋下來）"
+      elif [ "$rc" -eq 2 ] && [ -n "$out" ]; then
+        bad "Codex 的寄出關卡有擋排程寄信，但擋下的原因不對（稽核紀錄找不到這筆、或理由不是排程）：$(printf '%s' "$out" | head -c 200)"; fail=1
+      else bad "Codex 的寄出關卡沒作用（排程寄信沒被擋，結束碼 ${rc}，應該是 2）：$(printf '%s' "$out" | head -c 200)"; fail=1; fi
+    elif [ "$rc" -eq 2 ] && [ -n "$out" ] && og_audit_is "$og_m" codex mcp__codex_apps__gmail__send_email deny external_recipient; then
       ok "Codex 的寄出關卡能用（Codex 裡寄信給外部會被擋下來）"
     elif [ "$rc" -eq 2 ] && [ -n "$out" ]; then
       bad "Codex 的寄出關卡有擋，但擋下的原因不對（稽核紀錄找不到這筆、或理由不是外部收件人）：$(printf '%s' "$out" | head -c 200)"; fail=1
