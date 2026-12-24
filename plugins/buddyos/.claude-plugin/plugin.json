@@ -1,6 +1,6 @@
 {
   "name": "buddyos",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "BuddyOS 個人助理：在空資料夾說「建立助理」就能建好自己的助理，打 /buddyos-upgrade 檢查並升級成最新版；基本規矩、收工、早安、記東西這些都跟著 plugin 走，說「助理」就叫得到。",
   "author": {
     "name": "Dio Hsu, Mr.Living 居家先生",

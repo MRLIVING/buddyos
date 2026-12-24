@@ -1,6 +1,6 @@
 {
   "name": "buddyos",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "BuddyOS 個人助理：叫 $buddyos 就照基本規矩和你自己的設定幫你做事（記東西、收工、早安、每週回顧都在這個 plugin 裡）；用 $buddyos-create 在資料夾裡建好自己的助理，用 $buddyos-upgrade 檢查並升級成最新版；用 $buddyos-feedback 回報問題。",
   "author": {
     "name": "Dio Hsu, Mr.Living 居家先生",
